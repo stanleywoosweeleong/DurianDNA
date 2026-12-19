@@ -9,6 +9,8 @@ const S = {
   'fs.label': ['Text size', '字体大小', 'Saiz teks'],
 
   /* share box */
+  'share.btn': ['Share this app', '分享这个软件', 'Kongsi aplikasi ini'],
+  'share.close': ['Close', '关闭', 'Tutup'],
   'share.h': ['Share this app', '分享这个软件', 'Kongsi aplikasi ini'],
   'share.hint': ['Scan the code with a phone camera to open the app, or send the link on WhatsApp.', '用手机相机扫描二维码即可打开软件，或用 WhatsApp 发送链接。', 'Imbas kod dengan kamera telefon untuk membuka aplikasi, atau hantar pautan melalui WhatsApp.'],
   'share.wa': ['Share on WhatsApp', '分享到 WhatsApp', 'Kongsi di WhatsApp'],
@@ -21,17 +23,18 @@ const S = {
     'DNA Klon Durian: setiap klon durian yang mempunyai data DNA terbuka (Musang King, Monthong, D24 dan banyak lagi), dengan padanan cap jari dan pelayar genom. Percuma.'],
 
   /* header */
-  'hero.h1': ['Every durian clone with public DNA, in one place', '所有公开 DNA 的榴莲品系，汇集一处', 'Setiap klon durian yang DNAnya terbuka kepada umum, di satu tempat'],
-  'hero.lede': ['Genome assemblies, sequencing runs and SSR fingerprints gathered from NCBI, China\'s NGDC and published studies, grouped by clone: Musang King, Monthong, Black Thorn, D24 and more.',
-    '从 NCBI、中国国家基因组科学数据中心（NGDC）及已发表的研究中收集的基因组组装、测序数据和 SSR 指纹，按品系整理：猫山王、金枕头、黑刺、D24 苏丹王等。',
-    'Himpunan genom, larian penjujukan dan cap jari SSR yang dikumpul daripada NCBI, NGDC China dan kajian yang diterbitkan, disusun mengikut klon: Musang King, Monthong, Black Thorn, D24 dan banyak lagi.'],
+  /* .nw groups never split across lines, so a word such as 榴莲 is not broken in two */
+  'hero.h1.h': ['Every durian clone with public DNA, in one place', '<span class="nw">所有公开 DNA</span><span class="nw">的榴莲品系，</span><span class="nw">汇集一处</span>', 'Setiap klon durian dengan DNA terbuka, di satu tempat'],
+  'hero.lede': ['Genome assemblies, sequencing runs and SSR fingerprints from NCBI, China\'s NGDC and published studies, grouped by clone: Musang King, Monthong, Black Thorn, D24 and more.',
+    '汇集 NCBI、中国 NGDC 和已发表研究中的基因组组装、测序数据与 SSR 指纹，按品系整理：猫山王、金枕头、黑刺、D24 苏丹王等。',
+    'Himpunan genom, larian penjujukan dan cap jari SSR daripada NCBI, NGDC China dan kajian terbitan, disusun mengikut klon: Musang King, Monthong, Black Thorn, D24 dan lain-lain.'],
   'hero.art': ['Drawing of an opened durian showing its yellow flesh', '剖开的榴莲插图，露出金黄果肉', 'Lukisan durian terbuka yang menunjukkan isinya yang kuning'],
-  'fig.named': ['named clones and cultivars', '个命名品系和品种', 'klon dan kultivar bernama'],
+  'fig.named': ['named clones and cultivars', '个品系和品种', 'klon dan kultivar bernama'],
   'fig.asm': ['genome assemblies', '个基因组组装', 'himpunan genom'],
   'fig.fp': ['SSR fingerprints', '个 SSR 指纹', 'cap jari SSR'],
   'fig.samples': ['DNA samples', '个 DNA 样本', 'sampel DNA'],
   'fig.runs': ['sequencing runs', '次测序运行', 'larian penjujukan'],
-  'fig.bases': ['of raw sequence in NCBI', 'NCBI 中的原始序列', 'jujukan mentah dalam NCBI'],
+  'fig.bases': ['raw sequence in NCBI', 'NCBI 原始序列', 'jujukan mentah NCBI'],
   'install.btn': ['Install as an app', '安装此软件', 'Pasang sebagai aplikasi'],
   'install.hint.h': ['On iPhone or iPad: tap the Share button <span aria-hidden="true">(the square with an arrow)</span>, then <b>Add to Home Screen</b>.',
     '在 iPhone 或 iPad 上：点按“共享”按钮<span aria-hidden="true">（带向上箭头的方框）</span>，然后选择<b>“添加到主屏幕”</b>。',
@@ -41,12 +44,12 @@ const S = {
   /* tabs */
   'nav': ['Sections', '栏目', 'Bahagian'],
   'tab.clones': ['Clones', '品系', 'Klon'],
-  'tab.match': ['Fingerprint matcher', '指纹比对', 'Padanan cap jari'],
+  'tab.match': ['Fingerprints', '指纹比对', 'Cap jari'],
   'tab.genomes': ['Genomes', '基因组', 'Genom'],
   'tab.chromosomes': ['Chromosomes', '染色体', 'Kromosom'],
   'tab.browser': ['Browse DNA', '浏览 DNA', 'Layari DNA'],
   'tab.projects': ['Projects', '项目', 'Projek'],
-  'tab.sources': ['Sources and method', '数据来源与方法', 'Sumber dan kaedah'],
+  'tab.sources': ['Sources', '数据来源', 'Sumber'],
 
   /* clone list */
   'clones.search': ['Search clones', '搜索品系', 'Cari klon'],

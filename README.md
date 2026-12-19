@@ -19,7 +19,7 @@ Or open `app/index.html` in any browser. It needs no server or build step, and i
 
 NGDC's own projects PRJCA041512 and PRJCA023599 are mirrored into NCBI (PRJDB37101, PRJDB30549), so their samples are listed once and linked to both archives.
 
-Clone names are free text in NCBI ("Musang King", "Musang king(D197)", "Fruit of Musang King"…). `tools/build_data.py` groups them under Malaysian Department of Agriculture D-numbers and merges Thai spellings. The app's **Sources and method** tab explains the rules and caveats.
+Clone names are free text in NCBI ("Musang King", "Musang king(D197)", "Fruit of Musang King"…). `tools/build_data.py` groups them under Malaysian Department of Agriculture D-numbers and merges Thai spellings. The app's **Sources** tab explains the rules and caveats.
 
 ### App features
 - **Clones**: search by name, D-number, alias, sample or run accession, and filter by kind or by the data available.
@@ -31,7 +31,7 @@ Clone names are free text in NCBI ("Musang King", "Musang king(D197)", "Fruit of
 - **Phone caching**: `app/sw.js` saves the app, igv.js and every piece of genome data viewed on the device (up to 60 MB, kept 30 days), so repeat visits open in a second or two and work offline for anything seen before. App files are fetched fresh when the network answers within 3 s. A "Clear saved DNA" button sits under the browser.
 - **Genome browser buttons** on every assembly: NCBI Genome Data Viewer for RefSeq genomes, NGDC's genome browser for Genome Warehouse ones.
 - **Genomes** and **Projects** overviews.
-- **Share box** at the bottom of every page: a QR code of the app's address (drawn into the page by `tools/make_qr.py`, so it works offline), Share on WhatsApp with a link preview picture (`og.png`), Copy link, and More apps: Woo Brothers.
+- **Share** button in the header: opens a share box with a QR code of the app's address (drawn into the page by `tools/make_qr.py`, so it works offline), Share on WhatsApp with a link preview picture (`og.png`), Copy link, and More apps: Woo Brothers.
 - Every choice is a row of buttons rather than a dropdown menu (sort order, clone profiles and allele sizes in the matcher, genome and chromosome in Browse DNA).
 
 ## Languages

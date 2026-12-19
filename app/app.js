@@ -646,7 +646,16 @@ $('langbtn').addEventListener('click', () => I18N.setLang(LORDER[(LORDER.indexOf
     updateFades();
   });
 }
-/* Share box: QR code (drawn into the page by tools/make_qr.py), WhatsApp and copy link. */
+/* Share sheet, opened from the header button: QR code (drawn into the page by tools/make_qr.py), WhatsApp and copy link. */
+function showShare(on) {
+  $('share').hidden = !on;
+  document.body.classList.toggle('sheet-open', on);
+  if (on) { $('shareStatus').textContent = ''; $('shareclose').focus(); } else $('sharebtn').focus();
+}
+$('sharebtn').addEventListener('click', () => showShare(true));
+$('shareclose').addEventListener('click', () => showShare(false));
+$('share').addEventListener('click', e => { if (e.target === $('share')) showShare(false); });
+addEventListener('keydown', e => { if (e.key === 'Escape' && !$('share').hidden) showShare(false); });
 const APPURL = 'https://stanleywoosweeleong.github.io/DurianDNA/';
 function renderShare() {
   $('shareWa').href = 'https://wa.me/?text=' + encodeURIComponent(t('share.msg') + '\n' + APPURL);
