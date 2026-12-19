@@ -162,8 +162,10 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
 .btools label{display:flex;flex-direction:column;gap:4px;font-size:14px;color:var(--mute)}
 .bsearch{display:flex;gap:8px;flex:1 1 300px}
 .bsearch input{flex:1}
+.install[hidden],.install [hidden]{display:none}
 .install{margin:18px 0 0;display:flex;flex-wrap:wrap;gap:10px;align-items:center}
 .install button{background:#fff;color:#1d2309;border-color:#4a5716;font-weight:600;cursor:pointer}
+.install .idone{background:transparent;border-color:transparent;text-decoration:underline;font-weight:400;padding:8px 6px}
 .install .small{color:#1d2309;max-width:34em}
 .gwrap{position:relative}
 .linkbtn{min-height:44px;padding:4px 10px;font-size:14px;cursor:pointer}

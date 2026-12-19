@@ -348,22 +348,38 @@ async function geneToTranscript(a, q) {
   return null;
 }
 const geneExample = a => a.acc === 'GCF_047325235.1' ? 'GLT1' : 'LOC111300001';
-/* Install as an app: Android/desktop Chrome offer a prompt; iPhone needs Share > Add to Home Screen. */
+/* Install as an app: Android/desktop Chrome offer a prompt; iPhone needs Share > Add to Home Screen.
+   The button hides once the app is installed: remembered on this device when installing or when the
+   app is opened from its icon, and asked of Chrome (getInstalledRelatedApps). Safari can't tell, so
+   on iPhone an "I've installed it" link hides it for good. */
 {
-  const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+  const KEY = 'durian-installed';
+  const inApp = () => ['standalone', 'fullscreen', 'minimal-ui', 'window-controls-overlay']
+    .some(m => matchMedia(`(display-mode: ${m})`).matches) || navigator.standalone === true;
+  const remembered = () => { try { return localStorage.getItem(KEY) === '1'; } catch { return false; } };
+  const markInstalled = () => { try { localStorage.setItem(KEY, '1'); } catch {} $('install').hidden = true; };
+  const offer = () => { if (!inApp() && !remembered()) $('install').hidden = false; };
   const ios = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   let deferred = null;
-  if (!standalone && ios) $('install').hidden = false;
-  addEventListener('beforeinstallprompt', e => { e.preventDefault(); deferred = e; if (!standalone) $('install').hidden = false; });
-  addEventListener('appinstalled', () => { $('install').hidden = true; deferred = null; });
+  if (inApp()) markInstalled();
+  else if (ios) { offer(); $('idone').hidden = false; }
+  navigator.getInstalledRelatedApps?.().then(apps => { if (apps.length) markInstalled(); }).catch(() => {});
+  addEventListener('beforeinstallprompt', e => {
+    e.preventDefault(); deferred = e;
+    try { localStorage.removeItem(KEY); } catch {}   // Chrome only offers this when the app is not installed
+    offer();
+  });
+  addEventListener('appinstalled', () => { deferred = null; markInstalled(); });
+  matchMedia('(display-mode: standalone)').addEventListener?.('change', e => { if (e.matches) markInstalled(); });
   $('ibtn').addEventListener('click', async () => {
     if (deferred) {
       deferred.prompt();
       const {outcome} = await deferred.userChoice.catch(() => ({}));
-      if (outcome === 'accepted') $('install').hidden = true;
+      if (outcome === 'accepted') markInstalled();
       deferred = null;
     } else $('ihint').hidden = false;
   });
+  $('idone').addEventListener('click', markInstalled);
 }
 /* Phone caching (sw.js): app files, igv.js and every genome piece viewed are saved on the device. */
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
