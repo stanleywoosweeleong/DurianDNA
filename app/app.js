@@ -1,0 +1,271 @@
+{
+const D = window.DURIAN_DATA;
+const $ = id => document.getElementById(id);
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt = n => n.toLocaleString('en');
+const gb = b => b >= 1e12 ? (b / 1e12).toFixed(1) + ' Tb' : b >= 1e9 ? (b / 1e9).toFixed(1) + ' Gb' : b > 0 ? (b / 1e6).toFixed(0) + ' Mb' : '—';
+const mb = b => b < 1e6 ? Math.round(b / 1e3) + ' kb' : (b / 1e6).toFixed(b >= 1e8 ? 0 : 1) + ' Mb';
+const slug = id => 'clone-' + id.replace(/[^A-Za-z0-9]+/g, '-').replace(/-+$/, '');
+const NCBI = 'https://www.ncbi.nlm.nih.gov';
+const link = (href, text) => `<a href="${esc(href)}" target="_blank" rel="noopener">${esc(text)}</a>`;
+const sampleUrl = a => a.startsWith('SAMEA') || a.startsWith('SAMD') ? `https://www.ebi.ac.uk/biosamples/samples/${a}` : `${NCBI}/biosample/${a}`;
+const runUrl = r => `https://www.ebi.ac.uk/ena/browser/view/${r}`;
+const projUrl = p => `${NCBI}/bioproject/${p}`;
+const asmUrl = a => `${NCBI}/datasets/genome/${a}/`;
+
+const sampleBy = Object.fromEntries(D.samples.map(s => [s.acc, s]));
+const asmBy = Object.fromEntries(D.assemblies.map(a => [a.acc, a]));
+const fpBy = Object.fromEntries(D.ssr.profiles.map(p => [p.id, p]));
+const cloneBySlug = Object.fromEntries(D.clones.map(c => [slug(c.id), c]));
+const cloneById = Object.fromEntries(D.clones.map(c => [c.id, c]));
+const maxBases = Math.max(...D.clones.filter(c => c.kind !== 'unspecified').map(c => c.bases));
+const KIND = {
+  all: 'All', registered: 'Registered clones', cultivar: 'Other named cultivars',
+  accession: 'Germplasm codes', species: 'Wild Durio species', unspecified: 'Clone not stated'
+};
+const KIND_ONE = {registered: 'Registered clone', cultivar: 'Named cultivar', accession: 'Germplasm accession', species: 'Wild species', unspecified: 'Clone not stated'};
+const AVAIL = {genome: 'Has a genome', fp: 'Has SSR fingerprint', WGS: 'Whole-genome reads', 'RNA-Seq': 'RNA-Seq', reads: 'Any reads'};
+const state = {q: '', kind: 'all', avail: [], sort: 'data', fp: null, preset: 'D197'};
+
+/* ---------- headline figures ---------- */
+const totalRuns = D.samples.reduce((t, s) => t + s.runs.length, 0);
+const totalBases = D.samples.reduce((t, s) => t + s.bases, 0);
+const named = D.clones.filter(c => c.kind === 'registered' || c.kind === 'cultivar').length;
+$('figs').innerHTML = [
+  [named, 'named clones and cultivars'],
+  [D.assemblies.length, 'genome assemblies'],
+  [D.ssr.profiles.length, 'SSR fingerprints'],
+  [fmt(totalRuns), 'sequencing runs'],
+  [gb(totalBases), 'of raw sequence']
+].map(([v, l]) => `<div><dt>${esc(l)}</dt><dd>${esc(v)}</dd></div>`).join('');
+
+/* ---------- clone list ---------- */
+const hasAvail = (c, a) => a === 'genome' ? c.assemblies.length > 0 : a === 'fp' ? !!c.fingerprint : a === 'reads' ? c.runs > 0 : c.strategies.includes(a);
+$('kinds').innerHTML = Object.entries(KIND).map(([k, l]) => {
+  const n = k === 'all' ? D.clones.length : D.clones.filter(c => c.kind === k).length;
+  return `<button type="button" data-k="${k}">${esc(l)} <span class="sub">${n}</span></button>`;
+}).join('');
+$('avail').innerHTML = Object.entries(AVAIL).map(([k, l]) => `<button type="button" data-a="${k}">${esc(l)}</button>`).join('');
+
+function matches(c, q) {
+  if (!q) return true;
+  const hay = [c.name, c.dnum, c.id, c.origin, ...c.aliases, ...c.raw, ...c.assemblies, ...c.samples].join(' ').toLowerCase();
+  if (hay.includes(q)) return true;
+  return c.samples.some(a => sampleBy[a].runs.some(r => r.toLowerCase() === q));
+}
+function filtered() {
+  const q = state.q.trim().toLowerCase();
+  const out = D.clones.filter(c => (state.kind === 'all' || c.kind === state.kind) && state.avail.every(a => hasAvail(c, a)) && matches(c, q));
+  const dn = c => c.dnum ? +c.dnum.slice(1) : 1e9;
+  if (state.sort === 'name') out.sort((a, b) => a.name.localeCompare(b.name));
+  if (state.sort === 'dnum') out.sort((a, b) => dn(a) - dn(b) || a.name.localeCompare(b.name));
+  return out;
+}
+function card(c) {
+  const sub = [c.dnum && c.dnum !== c.name ? c.dnum : '', KIND_ONE[c.kind], c.origin].filter(Boolean).join(' · ');
+  const tags = [
+    c.assemblies.length ? `<span class="tag g">${c.assemblies.length > 1 ? c.assemblies.length + ' genomes' : 'Genome'}</span>` : '',
+    c.fingerprint ? '<span class="tag f">SSR fingerprint</span>' : '',
+    ...c.strategies.filter(s => s !== 'Genome assembly' && s !== 'SSR fingerprint').map(s => `<span class="tag">${esc(s)}</span>`)
+  ].join('');
+  const w = c.bases ? Math.max(2, 100 * Math.log10(1 + c.bases / 1e8) / Math.log10(1 + maxBases / 1e8)) : 0;
+  const counts = [c.samples.length && `${c.samples.length} sample${c.samples.length > 1 ? 's' : ''}`, c.runs && `${c.runs} run${c.runs > 1 ? 's' : ''}`, c.bases && gb(c.bases)].filter(Boolean).join(' · ') || 'Published fingerprint only';
+  return `<a class="card" href="#${slug(c.id)}">
+    <b>${esc(c.name)}</b>
+    <span class="sub">${esc(sub)}</span>
+    ${c.aliases.length ? `<span class="sub">Also: ${esc(c.aliases.join(', '))}</span>` : ''}
+    <span class="sub">${esc(counts)}</span>
+    <span class="meter" title="Raw sequence, log scale"><i style="width:${w.toFixed(1)}%"></i></span>
+    <span class="tags">${tags}</span></a>`;
+}
+function renderList() {
+  const list = filtered();
+  $('count').textContent = `${list.length} of ${D.clones.length} clone groups`;
+  $('list').innerHTML = list.map(card).join('') || '<p class="note">No clone matches. Try a shorter search or clear a filter.</p>';
+  for (const b of $('kinds').children) b.setAttribute('aria-pressed', b.dataset.k === state.kind);
+  for (const b of $('avail').children) b.setAttribute('aria-pressed', state.avail.includes(b.dataset.a));
+}
+$('q').addEventListener('input', e => { state.q = e.target.value; renderList(); });
+$('sort').addEventListener('change', e => { state.sort = e.target.value; renderList(); });
+$('kinds').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { state.kind = b.dataset.k; renderList(); } });
+$('avail').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  const a = b.dataset.a;
+  state.avail = state.avail.includes(a) ? state.avail.filter(x => x !== a) : [...state.avail, a];
+  renderList();
+});
+
+/* ---------- clone detail ---------- */
+function alleleGrid(p) {
+  return `<div class="alle">${D.ssr.loci.map((l, i) => `<div><span>${l}</span><b>${p.alleles[i][0]}/${p.alleles[i][1]}</b></div>`).join('')}</div>`;
+}
+function runLinks(runs) {
+  const shown = runs.slice(0, 4).map(r => link(runUrl(r), r)).join('');
+  return `<span class="runs">${shown}${runs.length > 4 ? `<span class="sub">+${runs.length - 4} more</span>` : ''}</span>`;
+}
+function renderClone(c) {
+  const v = $('v-clone');
+  const samples = c.samples.map(a => sampleBy[a]);
+  const runs = samples.flatMap(s => s.runs);
+  const p = c.fingerprint && fpBy[c.fingerprint];
+  const asms = c.assemblies.map(a => asmBy[a]);
+  const tissues = [...new Set(samples.map(s => s.tissue).filter(t => t && !/^(missing|not )/i.test(t)))];
+  let h = `<a class="back" href="#clones">← All clones</a>
+  <div class="dhead"><h2>${esc(c.name)}</h2>${c.dnum && c.dnum !== c.name ? `<span class="dnum">${esc(c.dnum)}</span>` : ''}</div>
+  <dl class="kv">
+    <dt>Kind</dt><dd>${esc(KIND_ONE[c.kind])}</dd>
+    ${c.aliases.length ? `<dt>Also called</dt><dd>${esc(c.aliases.join(', '))}</dd>` : ''}
+    ${c.origin ? `<dt>Origin</dt><dd>${esc(c.origin)}</dd>` : ''}
+    ${c.raw.length ? `<dt>Names as submitted</dt><dd>${esc(c.raw.join(' · '))}</dd>` : ''}
+    ${c.countries.length ? `<dt>Sampled in</dt><dd>${esc(c.countries.join(', '))}</dd>` : ''}
+    ${tissues.length ? `<dt>Tissues</dt><dd>${esc(tissues.slice(0, 12).join(', '))}${tissues.length > 12 ? '…' : ''}</dd>` : ''}
+  </dl>
+  <dl class="stats">
+    <div><dt>genome assemblies</dt><dd>${asms.length}</dd></div>
+    <div><dt>samples</dt><dd>${samples.length}</dd></div>
+    <div><dt>sequencing runs</dt><dd>${runs.length}</dd></div>
+    <div><dt>raw sequence</dt><dd>${esc(gb(c.bases))}</dd></div>
+  </dl>`;
+  if (c.kind === 'unspecified') h += `<p class="warn">These samples were deposited without a clone or cultivar name, so they cannot be attributed to a clone.</p>`;
+  if (asms.length) {
+    h += `<h3>Genome assemblies</h3><div class="scroll"><table class="stack"><thead><tr><th>Assembly</th><th>Level</th><th class="n">Length</th><th class="n">Scaffold N50</th><th>Submitter</th><th>Released</th><th>Download</th></tr></thead><tbody>${
+      asms.map(a => `<tr><td>${link(asmUrl(a.acc), a.acc)}<br><span class="sub">${esc(a.name)}</span></td><td>${esc(a.level)}</td><td class="n">${a.length ? mb(a.length) : ''}</td><td class="n">${mb(a.scaffoldN50)}</td><td>${esc(a.submitter)}</td><td>${esc(a.date)}</td><td>${a.ftp ? link(a.ftp + '/', 'FASTA and annotation') : ''}</td></tr>`).join('')
+    }</tbody></table></div>`;
+  }
+  if (p) {
+    h += `<h3>SSR DNA fingerprint</h3><p class="note small">Allele sizes (bp) at seven loci, from Siew et al. 2018.</p>${alleleGrid(p)}`;
+    if (p.sharedWith.length) h += `<p class="warn">Same profile as ${p.sharedWith.map(id => `<a href="#${slug(id)}">${esc(fpBy[id].name)} (${esc(id)})</a>`).join(', ')}: these markers cannot tell them apart.</p>`;
+    if (p.clonalCheck) h += p.clonalCheck.length
+      ? `<p class="warn">Trees sold as ${esc(c.dnum || c.name)} at different nurseries differed at ${esc(p.clonalCheck.join(', '))}, so not every tree under this name is the same clone.</p>`
+      : `<p class="note small">Trees sold as ${esc(c.dnum || c.name)} at several nurseries had identical profiles.</p>`;
+    h += `<p><a href="#match" data-load="${esc(p.id)}">Compare this fingerprint against all clones</a></p>`;
+  }
+  if (samples.length) {
+    h += `<h3>Samples and sequencing runs</h3>`;
+    if (runs.length) h += `<div class="copyrow"><button type="button" id="copyruns">Copy ${runs.length} run accessions</button><span class="sub" id="copied">For download with SRA Toolkit: <code>prefetch</code> then <code>fasterq-dump</code>.</span></div><textarea id="runtext" class="sr" readonly>${esc(runs.join('\n'))}</textarea>`;
+    h += `<div class="scroll"><table class="stack"><thead><tr><th>Sample</th><th>Name given</th><th>Tissue</th><th>Location</th><th>Data</th><th>Runs</th><th class="n">Sequence</th><th>Submitter</th></tr></thead><tbody>${
+      samples.map(s => `<tr><td>${link(sampleUrl(s.acc), s.acc)}</td><td>${esc(s.raw)}</td><td>${esc(s.tissue)}</td><td>${esc(s.geo)}</td><td>${esc(s.strategy.join(', ') || '—')}</td><td>${s.runs.length ? runLinks(s.runs) : '—'}</td><td class="n">${esc(gb(s.bases))}</td><td>${esc(s.owner)}</td></tr>`).join('')
+    }</tbody></table></div>`;
+    const projs = [...new Set(samples.flatMap(s => s.projects))];
+    if (projs.length) h += `<p class="small">Projects: ${projs.map(pr => link(projUrl(pr), pr)).join(', ')}</p>`;
+  }
+  v.innerHTML = h;
+  const btn = $('copyruns');
+  if (btn) btn.addEventListener('click', async () => {
+    try { await navigator.clipboard.writeText(runs.join('\n')); $('copied').textContent = 'Copied. Paste into a text file, one accession per line.'; }
+    catch { const t = $('runtext'); t.className = ''; t.style.width = '100%'; t.rows = 6; t.select(); $('copied').textContent = 'Copy from the box below.'; }
+  });
+  const ld = v.querySelector('[data-load]');
+  if (ld) ld.addEventListener('click', () => { state.preset = ld.dataset.load; loadPreset(); });
+}
+
+/* ---------- fingerprint matcher ---------- */
+const L = D.ssr.loci;
+const opts = L.map((_, i) => [...new Set(D.ssr.profiles.flatMap(p => p.alleles[i]))].sort((a, b) => a - b));
+$('fp').innerHTML = L.map((l, i) => `<fieldset><legend>${l}</legend>${[0, 1].map(j =>
+  `<label><span class="sr">${l} allele ${j + 1}</span><select id="fp-${i}-${j}"><option value="">–</option>${opts[i].map(o => `<option>${o}</option>`).join('')}</select></label>`).join('')}</fieldset>`).join('');
+$('preset').innerHTML = '<option value="">Choose…</option>' + D.ssr.profiles.map(p => `<option value="${esc(p.id)}">${esc(p.name === p.id ? p.id : p.name + ' (' + p.id + ')')}</option>`).join('');
+const readFp = () => L.map((_, i) => [0, 1].map(j => $(`fp-${i}-${j}`).value).filter(Boolean).map(Number));
+function writeFp(al) { L.forEach((_, i) => [0, 1].forEach(j => { $(`fp-${i}-${j}`).value = al?.[i]?.[j] ?? ''; })); }
+function loadPreset() {
+  const p = fpBy[state.preset];
+  $('preset').value = p ? p.id : '';
+  writeFp(p ? p.alleles : null);
+  runMatch();
+}
+function shared(a, b) { const r = [...b]; let n = 0; for (const x of a) { const k = r.indexOf(x); if (k >= 0) { n++; r.splice(k, 1); } } return n; }
+function runMatch() {
+  const mine = readFp();
+  state.fp = mine;
+  const total = mine.reduce((t, a) => t + a.length, 0);
+  if (!total) { $('ranks').innerHTML = ''; $('fpnote').textContent = 'Pick allele sizes above, or load a clone, to see matches.'; return; }
+  const res = D.ssr.profiles.map(p => ({p, s: mine.reduce((t, a, i) => t + shared(a, p.alleles[i]), 0)})).sort((a, b) => b.s - a.s || a.p.id.localeCompare(b.p.id, 'en', {numeric: true}));
+  const best = res[0].s;
+  const tied = res.filter(r => r.s === best).length;
+  $('fpnote').textContent = `${total} alleles entered. ` + (best === total
+    ? (tied > 1 ? `${tied} clones match every allele, so these markers cannot separate them.` : 'One clone matches every allele.')
+    : `No clone matches every allele; the closest shares ${best} of ${total}.`);
+  $('ranks').innerHTML = res.slice(0, 10).map(({p, s}) => {
+    const c = cloneById[p.id];
+    return `<li class="${s === best ? 'top' : ''}"><a href="#${slug(c.id)}">${esc(p.name === p.id ? p.id : p.name + ' · ' + p.id)}</a><span class="bar"><i style="width:${(100 * s / total).toFixed(1)}%"></i></span><span class="n">${s}/${total}</span></li>`;
+  }).join('');
+}
+$('fp').addEventListener('change', () => { $('preset').value = ''; state.preset = ''; runMatch(); });
+$('preset').addEventListener('change', e => { state.preset = e.target.value; loadPreset(); });
+$('clear').addEventListener('click', () => { state.preset = ''; loadPreset(); });
+
+const mode = L.map((_, i) => { const m = {}; D.ssr.profiles.forEach(p => { const k = p.alleles[i].join('/'); m[k] = (m[k] || 0) + 1; }); return Object.entries(m).sort((a, b) => b[1] - a[1])[0][0]; });
+const groupMark = {}; let gm = 0; const marks = ['●', '▲', '■'];
+D.ssr.profiles.forEach(p => { if (p.sharedWith.length && !groupMark[p.id]) { const m = marks[gm++]; [p.id, ...p.sharedWith].forEach(x => groupMark[x] = m); } });
+$('fptab').innerHTML = `<thead><tr><th>Clone</th>${L.map(l => `<th>${l}</th>`).join('')}<th></th></tr></thead><tbody>${D.ssr.profiles.map(p =>
+  `<tr><td><a href="#${slug(p.id)}">${esc(p.id)}</a> <span class="sub">${p.name !== p.id ? esc(p.name) : ''}</span></td>${p.alleles.map((a, i) => { const k = a.join('/'); return `<td class="${k !== mode[i] ? 'd' : ''}">${k}</td>`; }).join('')}<td>${groupMark[p.id] || ''}</td></tr>`).join('')}</tbody>`;
+$('primers').innerHTML = `<thead><tr><th>Locus</th><th>Forward 5′→3′</th><th>Reverse 5′→3′</th><th>Source</th></tr></thead><tbody>${L.map(l => {
+  const [f, r, g] = D.ssr.primers[l];
+  return `<tr><td>${l}</td><td><code>${f}</code></td><td><code>${r}</code></td><td>${link(`${NCBI}/nuccore/${g}`, g)}</td></tr>`;
+}).join('')}</tbody>`;
+
+/* ---------- genomes ---------- */
+const maxLen = Math.max(...D.assemblies.map(a => a.length || 0));
+const maxN50 = Math.max(...D.assemblies.map(a => a.scaffoldN50 || 0));
+const asmLabel = a => a.organism === 'Durio zibethinus' ? (cloneById[a.clone]?.name || a.cultivar) : a.organism;
+$('gbars').innerHTML = `<div class="legend"><span><i></i>Assembly length</span><span><i class="s"></i>Scaffold N50</span></div>` + D.assemblies.map(a =>
+  `<div class="row"><div><b><a href="#${slug(a.clone)}">${esc(asmLabel(a))}</a></b><small>${esc(a.acc)} · ${esc(a.level)} · ${esc(a.date.slice(0, 4))}</small></div>
+   <div class="bars"><div><i style="width:calc(${(75 * a.length / maxLen).toFixed(1)}% )"></i>${esc(mb(a.length))}</div><div class="s"><i style="width:${Math.max(0.5, 75 * a.scaffoldN50 / maxN50).toFixed(1)}%"></i>${esc(mb(a.scaffoldN50))}</div></div></div>`).join('');
+$('gtab').innerHTML = `<thead><tr><th>Clone</th><th>Assembly</th><th>Level</th><th>Submitter</th><th class="n">Contig N50</th><th>Download</th></tr></thead><tbody>${D.assemblies.map(a =>
+  `<tr><td><a href="#${slug(a.clone)}">${esc(asmLabel(a))}</a></td><td>${link(asmUrl(a.acc), a.acc)}${a.refseq ? ' <span class="tag g">RefSeq</span>' : ''}</td><td>${esc(a.level)}</td><td>${esc(a.submitter)}</td><td class="n">${esc(a.contigN50 >= 1e6 ? mb(a.contigN50) : fmt(a.contigN50) + ' bp')}</td><td>${a.ftp ? link(a.ftp + '/', 'Files') : ''}</td></tr>`).join('')}</tbody>`;
+
+/* ---------- projects ---------- */
+const projSamples = {};
+D.samples.forEach(s => s.projects.forEach(p => { (projSamples[p] ||= []).push(s); }));
+function renderProjects() {
+  const q = $('pq').value.trim().toLowerCase();
+  const rows = D.projects.filter(p => !q || (p.acc + ' ' + p.title + ' ' + p.desc).toLowerCase().includes(q))
+    .map(p => ({p, s: projSamples[p.acc] || []})).sort((a, b) => b.s.length - a.s.length);
+  $('ptab').innerHTML = `<thead><tr><th>Project</th><th>Title</th><th class="n">Samples</th><th>Clones</th></tr></thead><tbody>${rows.map(({p, s}) => {
+    const cl = [...new Set(s.map(x => x.clone))].map(id => cloneById[id]).filter(c => c && c.kind !== 'unspecified');
+    return `<tr><td>${link(projUrl(p.acc), p.acc)}</td><td>${esc(p.title)}</td><td class="n">${s.length || ''}</td><td>${cl.slice(0, 8).map(c => `<a href="#${slug(c.id)}">${esc(c.name)}</a>`).join(', ')}${cl.length > 8 ? ` +${cl.length - 8}` : ''}</td></tr>`;
+  }).join('')}</tbody>`;
+}
+$('pq').addEventListener('input', renderProjects);
+
+/* ---------- sources ---------- */
+$('refs').innerHTML = [
+  ['NCBI Entrez: Durio BioSamples, SRA, BioProjects and Assemblies', `${NCBI}/biosample/?term=Durio%5Borgn%5D`],
+  ['Siew et al. 2018. Genetic variation and DNA fingerprinting of durian types in Malaysia using SSR markers. PeerJ 6:e4266', 'https://peerj.com/articles/4266/'],
+  ['Teh et al. 2017. The draft genome of tropical fruit durian (Durio zibethinus). Nature Genetics 49:1633', 'https://www.nature.com/articles/ng.3972'],
+  ['Chromosome-scale haploid genome assembly of Durio zibethinus KanYao. Scientific Data 2025', 'https://www.nature.com/articles/s41597-025-04656-y'],
+  ['Crowning the King of Fruits: population structure and relatedness in Malaysian durians. bioRxiv 2025 (preprint)', 'https://www.biorxiv.org/content/10.1101/2025.10.29.685476v1'],
+  ['The development of a core SSR marker set for DNA fingerprinting in durian. Horticulturae 2026', 'https://www.mdpi.com/2311-7524/12/9/1145']
+].map(([t, u]) => `<li>${link(u, t)}</li>`).join('');
+$('gen').textContent = `Database snapshot taken ${D.generated}. Re-run tools/fetch_ncbi.py and tools/build_data.py to refresh.`;
+
+/* ---------- routing ---------- */
+const VIEWS = ['clones', 'clone', 'match', 'genomes', 'projects', 'sources'];
+function route() {
+  const h = location.hash.slice(1);
+  let v = VIEWS.includes(h) ? h : 'clones';
+  const c = h.startsWith('clone-') && cloneBySlug[h];
+  if (c) { v = 'clone'; renderClone(c); }
+  VIEWS.forEach(x => { $('v-' + x).hidden = x !== v; });
+  const tab = '#' + (v === 'clone' ? 'clones' : v);
+  for (const a of $('tabs').children) a.getAttribute('href') === tab ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current');
+  if (c) $('v-clone').scrollIntoView({block: 'start'});
+}
+addEventListener('hashchange', route);
+
+addEventListener('claude:export', e => e.detail.setRows('#list', filtered().map(c => ({
+  Clone: c.name, 'D-number': c.dnum || '', Kind: KIND_ONE[c.kind], 'Also called': c.aliases.join(', '),
+  Samples: c.samples.length, Runs: c.runs, Sequence: gb(c.bases), Genomes: c.assemblies.join(', '),
+  'SSR fingerprint': c.fingerprint ? 'yes' : '', Link: location.href.split('#')[0] + '#' + slug(c.id)
+}))));
+
+function start(saved) {
+  Object.assign(state, saved || {});
+  $('q').value = state.q; $('sort').value = state.sort;
+  renderList(); renderProjects();
+  if (Array.isArray(saved?.fp) && !state.preset) { writeFp(saved.fp); runMatch(); } else loadPreset();
+  route();
+}
+window.claude?.hot?.snapshot?.(() => state);
+window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
+}

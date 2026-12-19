@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Durian clone DNA</title>
+<meta name="claude:search" content="A browser for every durian clone with public DNA data: genome assemblies, sequencing runs and SSR fingerprints from NCBI and published studies, grouped by clone name such as Musang King (D197), Monthong (D159) and Black Thorn (D200). Search and filter clones, open one to see its genomes, samples and run accessions, and match an SSR allele profile against 27 fingerprinted Malaysian clones. Durian yellow and husk green, like a field guide crossed with a genome database.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;800&family=Inter:wght@400;600&display=swap">
+<link rel="stylesheet" href="app.css">
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header class="band hero">
+  <div class="wrap hero-grid">
+    <div>
+      <h1>Every durian clone with public DNA, in one place</h1>
+      <p class="lede">Genome assemblies, sequencing runs and SSR fingerprints gathered from NCBI and published studies, grouped by clone: Musang King, Monthong, Black Thorn, D24 and more.</p>
+      <dl class="figs" id="figs"></dl>
+    </div>
+    <svg class="durian" viewBox="0 0 320 300" role="img" aria-label="Drawing of an opened durian showing its yellow flesh">
+      <defs>
+        <linearGradient id="husk" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8a9a2c"/><stop offset="1" stop-color="#4a5716"/></linearGradient>
+        <linearGradient id="flesh" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe27a"/><stop offset="1" stop-color="#e9b62c"/></linearGradient>
+        <pattern id="thorns" width="22" height="20" patternUnits="userSpaceOnUse"><path d="M11 1 L18 16 L4 16 Z" fill="#3c4712"/><path d="M11 1 L18 16 L11 16 Z" fill="#6f7f22"/></pattern>
+      </defs>
+      <ellipse cx="160" cy="282" rx="128" ry="12" fill="#000" opacity=".14"/>
+      <path d="M40 170 C40 70 120 20 160 20 C200 20 280 70 280 170 C280 240 220 278 160 278 C100 278 40 240 40 170Z" fill="url(#husk)"/>
+      <path d="M40 170 C40 70 120 20 160 20 C200 20 280 70 280 170 C280 240 220 278 160 278 C100 278 40 240 40 170Z" fill="url(#thorns)" opacity=".9"/>
+      <path d="M150 22 C150 10 156 2 166 0 L170 6 C162 9 160 16 160 24Z" fill="#5a4a1c"/>
+      <path d="M96 120 C96 92 128 74 160 74 C192 74 224 92 224 120 L224 214 C224 240 196 254 160 254 C124 254 96 240 96 214Z" fill="#f4f0d8"/>
+      <g fill="url(#flesh)">
+        <ellipse cx="160" cy="112" rx="44" ry="28"/>
+        <ellipse cx="160" cy="166" rx="48" ry="30"/>
+        <ellipse cx="160" cy="218" rx="42" ry="26"/>
+      </g>
+      <g fill="#fff6c9" opacity=".7">
+        <ellipse cx="146" cy="102" rx="16" ry="6"/><ellipse cx="144" cy="156" rx="18" ry="6"/><ellipse cx="146" cy="208" rx="14" ry="5"/>
+      </g>
+      <g fill="none" stroke="#b5481c" stroke-width="3" stroke-linecap="round">
+        <path d="M250 60 c18 12 18 28 0 40 s-18 28 0 40 s18 28 0 40"/>
+        <path d="M282 60 c-18 12 -18 28 0 40 s18 28 0 40 s-18 28 0 40"/>
+      </g>
+      <g stroke="#b5481c" stroke-width="2" opacity=".7">
+        <line x1="255" y1="70" x2="277" y2="70"/><line x1="257" y1="90" x2="275" y2="90"/><line x1="255" y1="110" x2="277" y2="110"/><line x1="257" y1="130" x2="275" y2="130"/><line x1="255" y1="150" x2="277" y2="150"/><line x1="257" y1="170" x2="275" y2="170"/>
+      </g>
+    </svg>
+  </div>
+</header>
+
+<nav class="tabs band" aria-label="Sections">
+  <div class="wrap scroll" id="tabs">
+    <a href="#clones">Clones</a>
+    <a href="#match">Fingerprint matcher</a>
+    <a href="#genomes">Genomes</a>
+    <a href="#projects">Projects</a>
+    <a href="#sources">Sources and method</a>
+  </div>
+</nav>
+
+<main class="band">
+  <div class="wrap">
+
+    <section id="v-clones" class="view">
+      <div class="tools">
+        <label class="search"><span class="sr">Search clones</span><input id="q" type="search" placeholder="Search name, D-number, alias, sample or run accession" autocomplete="off"></label>
+        <label><span class="sr">Sort</span>
+          <select id="sort">
+            <option value="data">Most data first</option>
+            <option value="name">Name A–Z</option>
+            <option value="dnum">D-number</option>
+          </select>
+        </label>
+      </div>
+      <div class="chips" id="kinds" role="group" aria-label="Filter by kind"></div>
+      <div class="chips" id="avail" role="group" aria-label="Filter by data available"></div>
+      <p class="count" id="count"></p>
+      <div class="grid" id="list"></div>
+    </section>
+
+    <section id="v-clone" class="view" hidden></section>
+
+    <section id="v-match" class="view" hidden>
+      <h2>Match an SSR fingerprint</h2>
+      <p class="note">Enter the two allele sizes (bp) your sample shows at each of the seven DZ loci used by Siew et al. (2018). Clones are ranked by how many alleles they share with yours. Leave a locus blank if you didn't score it. Five of the seven loci carry most of the signal: DZ05 and DZ07 are the same in every clone.</p>
+      <div class="presets">
+        <label for="preset">Load a clone's profile</label>
+        <select id="preset"></select>
+        <button type="button" id="clear">Clear</button>
+      </div>
+      <form id="fp" class="fp" autocomplete="off"></form>
+      <p class="note small" id="fpnote"></p>
+      <ol class="ranks" id="ranks"></ol>
+      <h3>All 27 fingerprints</h3>
+      <p class="note small">Allele sizes in base pairs. Cells that differ from the commonest genotype at that locus are highlighted. Rows with the same symbol cannot be told apart with these markers.</p>
+      <div class="scroll"><table class="fptab" id="fptab"></table></div>
+      <h3>Primers</h3>
+      <div class="scroll"><table id="primers"></table></div>
+    </section>
+
+    <section id="v-genomes" class="view" hidden>
+      <h2>Eight genome assemblies, four of them since 2025</h2>
+      <p class="note">Assembly length and scaffold N50 (the scaffold size at which half the genome is in longer pieces; bigger means more contiguous). Kan Yao is the only chromosome-level durian genome.</p>
+      <div id="gbars"></div>
+      <div class="scroll"><table class="stack" id="gtab"></table></div>
+    </section>
+
+    <section id="v-projects" class="view" hidden>
+      <h2>Projects that deposited durian DNA</h2>
+      <div class="tools"><label class="search"><span class="sr">Search projects</span><input id="pq" type="search" placeholder="Search project titles"></label></div>
+      <div class="scroll"><table class="stack" id="ptab"></table></div>
+    </section>
+
+    <section id="v-sources" class="view prose" hidden>
+      <h2>Where the data comes from</h2>
+      <p>Every BioSample, sequencing run, BioProject and genome assembly that NCBI holds for the genus <i>Durio</i> was downloaded through the E-utilities API, then grouped by clone. ENA and DDBJ mirror the same records, so the run accessions here also open at the European Nucleotide Archive.</p>
+      <h3>How clone names were matched</h3>
+      <p>Submitters type cultivar names freely: "Musang King", "Musang king(D197)", "D197" and "Fruit of Musang King" are one clone. Names were matched to Malaysian Department of Agriculture registration numbers (D-numbers) where the name or number is unambiguous, using the common names listed by Siew et al. (2018), and Thai spellings were merged (Mon Thong, Mhon Thong, Monthong). Germplasm codes such as LNY12 or SYZ01MSW are kept as their own entries because their clone is not stated. Samples with no cultivar recorded are listed under "Unspecified"; no clone was guessed from cryptic sample labels.</p>
+      <h3>Caveats</h3>
+      <ul>
+        <li>A clone label in a database is the submitter's claim. Siew et al. found that trees sold under the same D-number at different nurseries sometimes had different DNA (D7, D99, D159, D188 and D197 among them), and a 2025 preprint reports that the reference Musang King genome differs from other Musang King samples.</li>
+        <li>With these seven SSR markers, D197 (Musang King) and D168 share one profile, as do D2 and D10, and D7 and D188. A match here narrows the field; it does not prove identity.</li>
+        <li>The Chinese National Genomics Data Center (NGDC) holds further durian resequencing data, such as PRJCA041512; only the parts mirrored into NCBI appear here.</li>
+      </ul>
+      <h3>Sources</h3>
+      <ul id="refs"></ul>
+      <p class="small" id="gen"></p>
+    </section>
+
+  </div>
+</main>
+
+<footer class="band foot"><div class="wrap">Data: NCBI (public domain) and Siew et al. 2018, PeerJ 6:e4266 (CC BY 4.0). Built from <code>tools/build_data.py</code>.</div></footer>
+
+<script src="data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
