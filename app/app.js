@@ -366,15 +366,35 @@ function loadIgvLib() {
     document.head.appendChild(sc);
   });
 }
+/* Spinner on the status line and over the browser while data loads; after 6 s, say the connection is slow. */
+let busyToken = 0, busyTimer = 0;
+function busy(msg) {
+  const tok = ++busyToken;
+  clearTimeout(busyTimer);
+  $('bstatus').innerHTML = `<span class="spin" aria-hidden="true"></span><span class="bmsg">${esc(msg)}</span><span class="bslow"></span>`;
+  $('gview').parentElement.classList.add('busy');
+  $('gview').setAttribute('aria-busy', 'true');
+  busyTimer = setTimeout(() => {
+    if (tok === busyToken) $('bstatus').querySelector('.bslow').textContent = ' The connection seems slow; this can take up to half a minute.';
+  }, 6000);
+  return tok;
+}
+function done(tok, msg, html) {
+  if (tok !== busyToken) return;
+  clearTimeout(busyTimer);
+  $('gview').parentElement.classList.remove('busy');
+  $('gview').removeAttribute('aria-busy');
+  if (html) $('bstatus').innerHTML = html; else $('bstatus').textContent = msg;
+}
 async function openBrowser(acc, locus) {
   const a = bAsms.find(x => x.acc === acc) || bAsms[0];
   if (!a) return;
   state.bg = a.acc; $('bg').value = a.acc;
-  const st = $('bstatus');
+  const tok = busy(window.igv ? `Loading ${asmLabel(a)}…` : 'Loading the genome browser…');
   try {
     await loadIgvLib();
     if (!igvBrowser || bGenome !== a.acc) {
-      st.textContent = `Loading ${asmLabel(a)}…`;
+      if (busyToken === tok) $('bstatus').querySelector('.bmsg').textContent = `Loading ${asmLabel(a)}…`;
       if (a.local) await swReady();
       $('bseq').innerHTML = seqOptions(a);
       const cfg = genomeConfig(a);
@@ -384,12 +404,12 @@ async function openBrowser(acc, locus) {
       bGenome = a.acc;
       $('bq').placeholder = a.local ? 'Position, e.g. ' + a.local.start.split(':')[0] : 'Gene or position, e.g. ' + geneExample(a);
     } else if (locus) await igvBrowser.search(locus);
-    st.textContent = a.local
+    done(tok, a.local
       ? `${asmLabel(a)} genome (${a.acc}): its ${a.local.seqCount} scaffold pieces of 100 kb or more, ${mb(a.local.seqLen)} of ${mb(a.seqs.nuclearLength)}. No genes have been annotated for this assembly. Data: NCBI, served from this site.`
-      : `${asmLabel(a)} genome (${a.acc}), ${isChromLevel(a) ? a.seqs.chromosomes + ' chromosomes' : fmt(a.seqs.total) + ' scaffold pieces'}. Data: UCSC Genome Browser.`;
+      : `${asmLabel(a)} genome (${a.acc}), ${isChromLevel(a) ? a.seqs.chromosomes + ' chromosomes' : fmt(a.seqs.total) + ' scaffold pieces'}. Data: UCSC Genome Browser.`);
   } catch (e) {
     console.error('genome browser:', e);
-    st.innerHTML = `The genome browser couldn't load here. This page may block data from other websites (the claude.ai copy does); it works on the <a href="https://stanleywoosweeleong.github.io/DurianDNA/#browser" target="_blank" rel="noopener">live site</a>${a.ucsc ? `, and the same genome opens in the <a href="https://genome.ucsc.edu/h/${esc(a.acc)}" target="_blank" rel="noopener">UCSC Genome Browser</a>` : ''}.`;
+    done(tok, '', `The genome browser couldn't load here. This page may block data from other websites (the claude.ai copy does); it works on the <a href="https://stanleywoosweeleong.github.io/DurianDNA/#browser" target="_blank" rel="noopener">live site</a>${a.ucsc ? `, and the same genome opens in the <a href="https://genome.ucsc.edu/h/${esc(a.acc)}" target="_blank" rel="noopener">UCSC Genome Browser</a>` : ''}.`);
   }
 }
 $('bg').addEventListener('change', e => openBrowser(e.target.value));
@@ -399,14 +419,14 @@ $('bform').addEventListener('submit', async e => {
   const q = $('bq').value.trim(), st = $('bstatus'), btn = $('bform').querySelector('button');
   if (!q) return;
   if (!igvBrowser) { st.textContent = 'The genome is still loading, try again in a moment.'; return; }
-  btn.disabled = true; st.textContent = `Looking for ${q}…`;
+  btn.disabled = true; const tok = busy(`Looking for ${q}…`);
   const a = bAsms.find(x => x.acc === state.bg);
   const tx = q.includes(':') || !a.ucsc ? null : await geneToTranscript(a, q).catch(() => null);
   const found = await igvBrowser.search(tx || q).catch(() => false);
   btn.disabled = false;
-  st.textContent = found ? `Showing ${q} in ${asmLabel(a)}. Zoom out with the minus button to see its neighbours.`
+  done(tok, found ? `Showing ${q} in ${asmLabel(a)}. Zoom out with the minus button to see its neighbours.`
     : a.local ? `Nothing found for "${q}". ${asmLabel(a)} has no gene annotation, so only positions work, like ${bStart(a)}.`
-    : `Nothing found for "${q}". Try a gene like ${geneExample(a)}, or a position like ${bStart(a)}.`;
+    : `Nothing found for "${q}". Try a gene like ${geneExample(a)}, or a position like ${bStart(a)}.`);
 });
 document.addEventListener('click', e => {
   const t = e.target.closest('[data-browse]'); if (!t) return;

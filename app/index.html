@@ -122,8 +122,8 @@
         <label>Go to <select id="bseq"></select></label>
         <form id="bform" class="bsearch"><label for="bq" class="sr">Gene or position</label><input id="bq" type="search" placeholder="Gene or position, e.g. GLT1"><button type="submit">Go</button></form>
       </div>
-      <p class="small" id="bstatus">Loading the genome browser…</p>
-      <div id="gview"></div>
+      <p class="small" id="bstatus" aria-live="polite"><span class="spin" aria-hidden="true"></span>Loading the genome browser…</p>
+      <div class="gwrap"><div id="gview"></div><div id="gbusy" class="gbusy"><span class="spin"></span></div></div>
       <p class="note small">Tracks: <b>Genes</b> from NCBI's annotation (Kan Yao and Musang King only; thick blocks are exons, thin lines introns, arrows give the strand; click a gene for details), <b>GC content</b>, and <b>repeats</b>, which make up much of a plant genome. Sequence letters show when zoomed in below about 200 bases.</p>
     </section>
 
