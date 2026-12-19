@@ -1,11 +1,24 @@
 /* Interface text in English, Simplified Chinese and Malay.
-   Each entry is [English, 中文, Bahasa Melayu]. {name} is filled in by the app;
+   Each entry is [English, 中文, Malay]. {name} is filled in by the app;
    in English, "one||many" picks a plural form by {n}. Keys ending in .h hold HTML.
    The chosen language is saved on the device until it is changed. */
 window.DURIAN_I18N = (() => {
 const S = {
   'title': ['Durian clone DNA', '榴莲品系 DNA', 'DNA Klon Durian'],
-  'lang.group': ['Language · 语言 · Bahasa', 'Language · 语言 · Bahasa', 'Language · 语言 · Bahasa'],
+  'lang.btn': ['Language: English. Tap to change.', '语言：中文。点按切换。', 'Bahasa: Malay. Ketik untuk menukar.'],
+  'fs.label': ['Text size', '字体大小', 'Saiz teks'],
+
+  /* share box */
+  'share.h': ['Share this app', '分享这个软件', 'Kongsi aplikasi ini'],
+  'share.hint': ['Scan the code with a phone camera to open the app, or send the link on WhatsApp.', '用手机相机扫描二维码即可打开软件，或用 WhatsApp 发送链接。', 'Imbas kod dengan kamera telefon untuk membuka aplikasi, atau hantar pautan melalui WhatsApp.'],
+  'share.wa': ['Share on WhatsApp', '分享到 WhatsApp', 'Kongsi di WhatsApp'],
+  'share.copy': ['Copy link', '复制链接', 'Salin pautan'],
+  'share.copied': ['Link copied.', '链接已复制。', 'Pautan telah disalin.'],
+  'share.copyFail': ['Could not copy. Press and hold the link above to copy it.', '无法复制。请长按上面的链接来复制。', 'Tidak dapat menyalin. Tekan lama pautan di atas untuk menyalinnya.'],
+  'share.more': ['More apps:', '更多软件：', 'Aplikasi lain:'],
+  'share.msg': ['Durian clone DNA: every durian clone with public DNA data (Musang King, Monthong, D24 and more), with a fingerprint matcher and a genome browser. Free.',
+    '榴莲品系 DNA：所有公开 DNA 数据的榴莲品系（猫山王、金枕头、D24 苏丹王等），附指纹比对和基因组浏览器。免费使用。',
+    'DNA Klon Durian: setiap klon durian yang mempunyai data DNA terbuka (Musang King, Monthong, D24 dan banyak lagi), dengan padanan cap jari dan pelayar genom. Percuma.'],
 
   /* header */
   'hero.h1': ['Every durian clone with public DNA, in one place', '所有公开 DNA 的榴莲品系，汇集一处', 'Setiap klon durian yang DNAnya terbuka kepada umum, di satu tempat'],
@@ -19,7 +32,7 @@ const S = {
   'fig.samples': ['DNA samples', '个 DNA 样本', 'sampel DNA'],
   'fig.runs': ['sequencing runs', '次测序运行', 'larian penjujukan'],
   'fig.bases': ['of raw sequence in NCBI', 'NCBI 中的原始序列', 'jujukan mentah dalam NCBI'],
-  'install.btn': ['Install as an app', '安装为应用', 'Pasang sebagai aplikasi'],
+  'install.btn': ['Install as an app', '安装此软件', 'Pasang sebagai aplikasi'],
   'install.hint.h': ['On iPhone or iPad: tap the Share button <span aria-hidden="true">(the square with an arrow)</span>, then <b>Add to Home Screen</b>.',
     '在 iPhone 或 iPad 上：点按“共享”按钮<span aria-hidden="true">（带向上箭头的方框）</span>，然后选择<b>“添加到主屏幕”</b>。',
     'Pada iPhone atau iPad: ketik butang Kongsi <span aria-hidden="true">(segi empat dengan anak panah)</span>, kemudian <b>Tambah ke Skrin Utama</b>.'],
@@ -138,6 +151,9 @@ const S = {
     'Saiz alel dalam pasangan bes. Sel yang berbeza daripada genotip paling biasa pada lokus itu diserlahkan. Baris dengan simbol yang sama tidak dapat dibezakan dengan penanda ini.'],
   'match.primers': ['Primers', '引物', 'Primer'],
   'match.allele': ['{l} allele {n}', '{l} 等位基因 {n}', '{l} alel {n}'],
+  'match.a': ['Allele {n}', '等位基因 {n}', 'Alel {n}'],
+  'match.none': ['Not scored', '未测', 'Tidak diskor'],
+  'match.noneLoaded': ['none', '未选', 'tiada'],
   'choose': ['Choose…', '请选择…', 'Pilih…'],
   'match.pick': ['Pick allele sizes above, or load a clone, to see matches.', '请在上方选择等位基因大小，或载入一个品系，以查看匹配结果。', 'Pilih saiz alel di atas, atau muatkan klon, untuk melihat padanan.'],
   'match.entered': ['{n} alleles entered.', '已输入 {n} 个等位基因。', '{n} alel dimasukkan.'],

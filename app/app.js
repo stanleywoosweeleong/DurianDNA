@@ -95,9 +95,10 @@ function renderList() {
   $('list').innerHTML = list.map(card).join('') || `<p class="note">${esc(t('clones.none'))}</p>`;
   for (const b of $('kinds').children) b.setAttribute('aria-pressed', b.dataset.k === state.kind);
   for (const b of $('avail').children) b.setAttribute('aria-pressed', state.avail.includes(b.dataset.a));
+  for (const b of $('sort').querySelectorAll('button')) b.setAttribute('aria-pressed', b.dataset.s === state.sort);
 }
 $('q').addEventListener('input', e => { state.q = e.target.value; renderList(); });
-$('sort').addEventListener('change', e => { state.sort = e.target.value; renderList(); });
+$('sort').addEventListener('click', e => { const b = e.target.closest('button[data-s]'); if (b) { state.sort = b.dataset.s; renderList(); } });
 $('kinds').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { state.kind = b.dataset.k; renderList(); } });
 $('avail').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
@@ -183,24 +184,40 @@ function renderClone(c) {
 /* ---------- fingerprint matcher ---------- */
 const L = D.ssr.loci;
 const opts = L.map((_, i) => [...new Set(D.ssr.profiles.flatMap(p => p.alleles[i]))].sort((a, b) => a - b));
+/* Each locus: two rows of buttons (allele 1, allele 2); "–" means not scored. */
+const fpSel = L.map(() => ['', '']);
 $('fp').innerHTML = L.map((l, i) => `<fieldset><legend>${l}</legend>${[0, 1].map(j =>
-  `<label><span class="sr" data-allele="${esc(l)}|${j + 1}"></span><select id="fp-${i}-${j}"><option value="">–</option>${opts[i].map(o => `<option>${o}</option>`).join('')}</select></label>`).join('')}</fieldset>`).join('');
+  `<div class="al" role="group" data-allele="${esc(l)}|${j + 1}"><span data-n="${j + 1}"></span><button type="button" data-i2="${i}" data-j="${j}" data-v="">–</button>${opts[i].map(o => `<button type="button" data-i2="${i}" data-j="${j}" data-v="${o}">${o}</button>`).join('')}</div>`).join('')}</fieldset>`).join('');
+function showFp() {
+  for (const b of $('fp').querySelectorAll('button')) b.setAttribute('aria-pressed', String(fpSel[b.dataset.i2][b.dataset.j]) === b.dataset.v);
+}
+const presetLabel = p => p.name === p.id ? p.id : p.name + ' (' + p.id + ')';
+function showPreset() {
+  for (const b of $('preset').children) b.setAttribute('aria-pressed', b.dataset.p === state.preset);
+  const p = fpBy[state.preset];
+  $('pcur').textContent = p ? presetLabel(p) : '';
+}
 function renderMatcherText() {
-  for (const sp of $('fp').querySelectorAll('[data-allele]')) { const [l, n] = sp.dataset.allele.split('|'); sp.textContent = t('match.allele', {l, n}); }
-  const keep = $('preset').value;
-  $('preset').innerHTML = `<option value="">${esc(t('choose'))}</option>` + D.ssr.profiles.map(p => `<option value="${esc(p.id)}">${esc(p.name === p.id ? p.id : p.name + ' (' + p.id + ')')}</option>`).join('');
-  $('preset').value = keep;
+  for (const g of $('fp').querySelectorAll('[data-allele]')) {
+    const [l, n] = g.dataset.allele.split('|');
+    g.setAttribute('aria-label', t('match.allele', {l, n}));
+    g.querySelector('span').textContent = t('match.a', {n});
+    g.querySelector('button[data-v=""]').setAttribute('aria-label', t('match.none'));
+  }
+  $('preset').innerHTML = D.ssr.profiles.map(p => `<button type="button" data-p="${esc(p.id)}">${esc(p.name === p.id ? p.id : p.name)}${p.name === p.id ? '' : `<small>${esc(p.id)}</small>`}</button>`).join('');
+  showPreset();
   $('fptab').querySelector('thead th').textContent = t('th.clone');
   $('primers').innerHTML = `<thead><tr><th>${esc(t('th.locus'))}</th><th>${esc(t('th.fwd'))}</th><th>${esc(t('th.rev'))}</th><th>${esc(t('th.source'))}</th></tr></thead><tbody>${L.map(l => {
     const [f, r, g] = D.ssr.primers[l];
     return `<tr><td>${l}</td><td><code>${f}</code></td><td><code>${r}</code></td><td>${link(`${NCBI}/nuccore/${g}`, g)}</td></tr>`;
   }).join('')}</tbody>`;
 }
-const readFp = () => L.map((_, i) => [0, 1].map(j => $(`fp-${i}-${j}`).value).filter(Boolean).map(Number));
-function writeFp(al) { L.forEach((_, i) => [0, 1].forEach(j => { $(`fp-${i}-${j}`).value = al?.[i]?.[j] ?? ''; })); }
+const readFp = () => fpSel.map(a => a.filter(v => v !== '').map(Number));
+function writeFp(al) { L.forEach((_, i) => [0, 1].forEach(j => { const v = al?.[i]?.[j]; fpSel[i][j] = v === undefined || v === null || v === '' ? '' : String(v); })); showFp(); }
 function loadPreset() {
   const p = fpBy[state.preset];
-  $('preset').value = p ? p.id : '';
+  if (!p) state.preset = '';
+  showPreset();
   writeFp(p ? p.alleles : null);
   runMatch();
 }
@@ -221,8 +238,15 @@ function runMatch() {
     return `<li class="${s === best ? 'top' : ''}"><a href="#${slug(c.id)}">${esc(p.name === p.id ? p.id : p.name + ' · ' + p.id)}</a><span class="bar"><i style="width:${(100 * s / total).toFixed(1)}%"></i></span><span class="n">${s}/${total}</span></li>`;
   }).join('');
 }
-$('fp').addEventListener('change', () => { $('preset').value = ''; state.preset = ''; runMatch(); });
-$('preset').addEventListener('change', e => { state.preset = e.target.value; loadPreset(); });
+$('fp').addEventListener('click', e => {
+  const b = e.target.closest('button[data-i2]'); if (!b) return;
+  fpSel[b.dataset.i2][b.dataset.j] = b.dataset.v;
+  state.preset = ''; showPreset(); showFp(); runMatch();
+});
+$('preset').addEventListener('click', e => {
+  const b = e.target.closest('button[data-p]'); if (!b) return;
+  state.preset = b.dataset.p; loadPreset();
+});
 $('clear').addEventListener('click', () => { state.preset = ''; loadPreset(); });
 
 const mode = L.map((_, i) => { const m = {}; D.ssr.profiles.forEach(p => { const k = p.alleles[i].join('/'); m[k] = (m[k] || 0) + 1; }); return Object.entries(m).sort((a, b) => b[1] - a[1])[0][0]; });
@@ -311,13 +335,18 @@ const bStart = a => (a.ucsc || a.local).start;
 let igvBrowser = null, igvLoading = null, bGenome = null;
 state.bg = state.bg || bAsms[0]?.acc;
 $('bq').placeholder = bPlaceholder(null);
-$('bg').innerHTML = bAsms.map(a => `<option value="${esc(a.acc)}">${esc(asmLabel(a))} (${esc(a.acc)})</option>`).join('');
+$('bg').innerHTML = bAsms.map(a => `<button type="button" data-g="${esc(a.acc)}" title="${esc(a.acc)}">${esc(asmLabel(a))}</button>`).join('');
+const showBg = () => { for (const b of $('bg').children) b.setAttribute('aria-pressed', b.dataset.g === state.bg); };
+/* Buttons for each chromosome (Kan Yao) or each of the largest pieces (other genomes). */
 function seqOptions(a) {
   const chrom = isChromLevel(a);
   const items = chrom ? a.seqs.top.filter(x => x[0]).sort((x, y) => (+x[0] || 99) - (+y[0] || 99)) : a.seqs.top.slice(0, 28);
-  return `<option value="">${esc(t('choose'))}</option>` + items.map((x, i) =>
-    `<option value="${esc(x[4])}">${esc(chrom ? t('chrom.n', {n: x[0]}) : t('piece.short', {n: i + 1}))} · ${esc(mb(x[2]))}</option>`).join('');
+  return items.filter(x => x[4]).map((x, i) => {
+    const full = chrom ? t('chrom.n', {n: x[0]}) : t('piece.short', {n: i + 1});
+    return `<button type="button" data-locus="${esc(x[4])}" aria-label="${esc(full)}, ${esc(mb(x[2]))}" title="${esc(full)}"><b>${esc(chrom ? x[0] : i + 1)}</b><small>${esc(mb(x[2]))}</small></button>`;
+  }).join('');
 }
+function showSeqs(a) { $('bseq').innerHTML = a ? seqOptions(a) : ''; $('bseqbox').hidden = !a || !$('bseq').children.length; }
 function genomeConfig(a) {
   if (a.local) {
     const l = a.local, base = l.dir + '/';
@@ -465,14 +494,14 @@ function bPlaceholder(a) {
 async function openBrowser(acc, locus) {
   const a = bAsms.find(x => x.acc === acc) || bAsms[0];
   if (!a) return;
-  state.bg = a.acc; $('bg').value = a.acc;
+  state.bg = a.acc; showBg();
   const tok = busy(window.igv ? t('b.loading', {name: asmLabel(a)}) : t('b.loadingLib'));
   try {
     await loadIgvLib();
     if (!igvBrowser || bGenome !== a.acc) {
       if (busyToken === tok) $('bstatus').querySelector('.bmsg').textContent = t('b.loading', {name: asmLabel(a)});
       if (a.local) await swReady();
-      $('bseq').innerHTML = seqOptions(a);
+      showSeqs(a);
       const cfg = genomeConfig(a);
       if (locus) cfg.locus = locus;
       if (igvBrowser) { igv.removeBrowser(igvBrowser); igvBrowser = null; }
@@ -489,8 +518,8 @@ async function openBrowser(acc, locus) {
     done(tok, () => th('b.fail.h', {url: 'https://stanleywoosweeleong.github.io/DurianDNA/#browser'}) + (a.ucsc ? ' ' + th('b.failUcsc.h', {url: `https://genome.ucsc.edu/h/${a.acc}`}) : ''), true);
   }
 }
-$('bg').addEventListener('change', e => openBrowser(e.target.value));
-$('bseq').addEventListener('change', e => { if (e.target.value) openBrowser(state.bg, e.target.value); });
+$('bg').addEventListener('click', e => { const b = e.target.closest('button[data-g]'); if (b) openBrowser(b.dataset.g); });
+$('bseq').addEventListener('click', e => { const b = e.target.closest('button[data-locus]'); if (b) openBrowser(state.bg, b.dataset.locus); });
 $('bform').addEventListener('submit', async e => {
   e.preventDefault();
   const q = $('bq').value.trim(), st = $('bstatus'), btn = $('bform').querySelector('button');
@@ -581,6 +610,7 @@ addEventListener('claude:export', e => e.detail.setRows('#list', filtered().map(
 /* Everything drawn from script, in the current language. Called at start and when the language changes. */
 function renderText() {
   I18N.applyStatic();
+  showLangBtn(); renderShare();
   renderFigs(); renderFilters(); renderMatcherText(); renderGenomes(); renderSources();
   renderList(); renderProjects(); renderKaryos();
   updateFades();
@@ -590,24 +620,66 @@ I18N.onChange(() => {
   runMatch();
   if (location.hash.startsWith('#clone-') && cloneBySlug[location.hash.slice(1)]) renderClone(cloneBySlug[location.hash.slice(1)]);
   $('bq').placeholder = bPlaceholder(bAsms.find(x => x.acc === bGenome));
-  if (bGenome) $('bseq').innerHTML = seqOptions(bAsms.find(x => x.acc === bGenome));
+  if (bGenome) showSeqs(bAsms.find(x => x.acc === bGenome));
   showStatus(); showSaved();
 });
-/* Language: the switcher in the header, and a full-screen picker on first launch (nothing valid saved). */
+/* Header: the language button shows the current language (中文 / EN / BM); a tap moves to the next. */
+const LSHORT = {zh: '中文', en: 'EN', ms: 'BM'}, LORDER = ['zh', 'en', 'ms'];
+function showLangBtn() {
+  const b = $('langbtn');
+  b.textContent = LSHORT[I18N.lang];
+  b.lang = I18N.LANGS[I18N.lang];
+  b.setAttribute('aria-label', t('lang.btn'));
+  b.title = t('lang.btn');
+}
+$('langbtn').addEventListener('click', () => I18N.setLang(LORDER[(LORDER.indexOf(I18N.lang) + 1) % LORDER.length]));
+/* Aa: three text sizes, remembered on this device (applied before first paint by the script in <head>). */
+{
+  const KEY = 'durian-fs';
+  const get = () => { let f = 0; try { f = +localStorage.getItem(KEY); } catch {} return f === 1 || f === 2 ? f : 0; };
+  const apply = f => { document.documentElement.classList.remove('fs1', 'fs2'); if (f) document.documentElement.classList.add('fs' + f); };
+  apply(get());
+  $('fsbtn').addEventListener('click', () => {
+    const f = (get() + 1) % 3;
+    try { localStorage.setItem(KEY, String(f)); } catch {}
+    apply(f);
+    updateFades();
+  });
+}
+/* Share box: QR code (drawn into the page by tools/make_qr.py), WhatsApp and copy link. */
+const APPURL = 'https://stanleywoosweeleong.github.io/DurianDNA/';
+function renderShare() {
+  $('shareWa').href = 'https://wa.me/?text=' + encodeURIComponent(t('share.msg') + '\n' + APPURL);
+  $('shareStatus').textContent = '';
+}
+$('shareCopy').addEventListener('click', async () => {
+  const say = (m, err) => { $('shareStatus').textContent = m; $('shareStatus').classList.toggle('err', !!err); };
+  try { await navigator.clipboard.writeText(APPURL); say(t('share.copied')); }
+  catch {
+    const r = document.createRange(); r.selectNodeContents($('shareUrl'));
+    const sel = getSelection(); sel.removeAllRanges(); sel.addRange(r);
+    let ok = false; try { ok = document.execCommand('copy'); } catch {}
+    say(ok ? t('share.copied') : t('share.copyFail'), !ok);
+  }
+});
+
+/* Language: the button in the header, and a full-screen picker on first launch (nothing valid saved). */
 function showLangPick(on) {
   $('langpick').hidden = !on;
   document.body.classList.toggle('picking', on);
   for (const n of document.querySelectorAll('body > header, body > nav, body > main, body > footer')) n.inert = on;
 }
 document.addEventListener('click', e => {
-  const b = e.target.closest('.langs [data-lang], #langpick [data-lang]'); if (!b) return;
+  const b = e.target.closest('#langpick [data-lang]'); if (!b) return;
   if (I18N.setLang(b.dataset.lang) && b.closest('#langpick')) { showLangPick(false); scrollTo(0, 0); }
 });
 if (I18N.firstLaunch) { showLangPick(true); $('langpick').focus(); }
 
 function start(saved) {
   Object.assign(state, saved || {});
-  $('q').value = state.q; $('sort').value = state.sort;
+  if (!['data', 'name', 'dnum'].includes(state.sort)) state.sort = 'data';
+  $('q').value = state.q;
+  showBg();
   renderText();
   if (Array.isArray(saved?.fp) && !state.preset) { writeFp(saved.fp); runMatch(); } else loadPreset();
   route();

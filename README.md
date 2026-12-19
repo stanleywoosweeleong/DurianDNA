@@ -31,10 +31,12 @@ Clone names are free text in NCBI ("Musang King", "Musang king(D197)", "Fruit of
 - **Phone caching**: `app/sw.js` saves the app, igv.js and every piece of genome data viewed on the device (up to 60 MB, kept 30 days), so repeat visits open in a second or two and work offline for anything seen before. App files are fetched fresh when the network answers within 3 s. A "Clear saved DNA" button sits under the browser.
 - **Genome browser buttons** on every assembly: NCBI Genome Data Viewer for RefSeq genomes, NGDC's genome browser for Genome Warehouse ones.
 - **Genomes** and **Projects** overviews.
+- **Share box** at the bottom of every page: a QR code of the app's address (drawn into the page by `tools/make_qr.py`, so it works offline), Share on WhatsApp with a link preview picture (`og.png`), Copy link, and More apps: Woo Brothers.
+- Every choice is a row of buttons rather than a dropdown menu (sort order, clone profiles and allele sizes in the matcher, genome and chromosome in Browse DNA).
 
 ## Languages
 
-The app is in English, Chinese (Simplified) and Malay. On the first visit it asks which one to use and remembers the choice on that device; the buttons at the top of the page change it at any time. All the text lives in `app/i18n.js`, one line per phrase with the three languages side by side (`key: [English, 中文, Bahasa Melayu]`). Clone names, paper titles and the values submitters typed into NCBI and NGDC records are shown as recorded.
+The app is in English, Chinese (Simplified) and Malay. On the first visit it asks which one to use and remembers the choice on that device; the language button in the header shows the current language (中文 / EN / BM) and a tap moves to the next. The **Aa** button beside it switches between three text sizes, also remembered. All the text lives in `app/i18n.js`, one line per phrase with the three languages side by side (`key: [English, 中文, Malay]`). Clone names, paper titles and the values submitters typed into NCBI and NGDC records are shown as recorded.
 
 ## Refreshing the data
 
