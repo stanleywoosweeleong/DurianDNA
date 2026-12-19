@@ -8,6 +8,12 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;800&family=Inter:wght@400;600&display=swap">
 <link rel="stylesheet" href="app.css">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#4a5716">
+<link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-title" content="Durian DNA">
+<meta name="mobile-web-app-capable" content="yes">
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
@@ -17,6 +23,7 @@
       <h1>Every durian clone with public DNA, in one place</h1>
       <p class="lede">Genome assemblies, sequencing runs and SSR fingerprints gathered from NCBI, China's NGDC and published studies, grouped by clone: Musang King, Monthong, Black Thorn, D24 and more.</p>
       <dl class="figs" id="figs"></dl>
+      <p class="install" id="install" hidden><button type="button" id="ibtn">Install as an app</button> <span id="ihint" class="small" hidden>On iPhone or iPad: tap the Share button <span aria-hidden="true">(the square with an arrow)</span>, then <b>Add to Home Screen</b>.</span></p>
     </div>
     <svg class="durian" viewBox="0 0 320 300" role="img" aria-label="Drawing of an opened durian showing its yellow flesh">
       <defs>

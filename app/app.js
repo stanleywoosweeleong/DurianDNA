@@ -348,6 +348,23 @@ async function geneToTranscript(a, q) {
   return null;
 }
 const geneExample = a => a.acc === 'GCF_047325235.1' ? 'GLT1' : 'LOC111300001';
+/* Install as an app: Android/desktop Chrome offer a prompt; iPhone needs Share > Add to Home Screen. */
+{
+  const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+  const ios = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  let deferred = null;
+  if (!standalone && ios) $('install').hidden = false;
+  addEventListener('beforeinstallprompt', e => { e.preventDefault(); deferred = e; if (!standalone) $('install').hidden = false; });
+  addEventListener('appinstalled', () => { $('install').hidden = true; deferred = null; });
+  $('ibtn').addEventListener('click', async () => {
+    if (deferred) {
+      deferred.prompt();
+      const {outcome} = await deferred.userChoice.catch(() => ({}));
+      if (outcome === 'accepted') $('install').hidden = true;
+      deferred = null;
+    } else $('ihint').hidden = false;
+  });
+}
 /* Phone caching (sw.js): app files, igv.js and every genome piece viewed are saved on the device. */
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 async function showSaved() {

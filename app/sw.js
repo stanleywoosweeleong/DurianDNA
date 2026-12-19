@@ -1,5 +1,6 @@
 /* Service worker for the durian app.
-   1. Phone caching, so repeat visits are fast and work on poor connections:
+   1. Phone caching and offline start for the installed app:
+      - core app files are saved when the worker installs;
       - app files (same site): network first, falling back to the saved copy
         if the network fails or takes longer than 3 s;
       - igv.js (pinned version) and Google font files: saved once, reused;
@@ -11,7 +12,14 @@ const SHELL = 'durian-shell-v1', STATIC = 'durian-static-v1', DNA = 'durian-dna-
 const DNA_MAX_BYTES = 60e6, DNA_MAX_AGE = 30 * 864e5, DNA_MAX_PIECE = 4e6;
 const GENOME_HOSTS = ['hgdownload.soe.ucsc.edu'];
 
-self.addEventListener('install', () => self.skipWaiting());
+/* Saved at install, so the installed app opens even with no connection. */
+const CORE = ['./', 'index.html', 'app.js', 'app.css', 'data.js', 'manifest.webmanifest',
+  'icons/icon-192.png', 'icons/icon-512.png', 'icons/maskable-512.png', 'icons/apple-touch-icon.png', 'icons/favicon.svg',
+  'ixx/GCF_002303985.1.ixx', 'ixx/GCF_047325235.1.ixx'];
+self.addEventListener('install', e => {
+  self.skipWaiting();
+  e.waitUntil(caches.open(SHELL).then(c => Promise.all(CORE.map(f => c.add(f).catch(() => {})))));
+});
 self.addEventListener('activate', e => e.waitUntil((async () => {
   for (const k of await caches.keys()) if (k.startsWith('durian-') && ![SHELL, STATIC, DNA].includes(k)) await caches.delete(k);
   await self.clients.claim();
