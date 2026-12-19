@@ -26,6 +26,7 @@ Clone names are free text in NCBI ("Musang King", "Musang king(D197)", "Fruit of
 - **Clone page**: genome assemblies with download links, the SSR fingerprint, and every sample with its run links (ENA), plus a button that copies all run accessions for `prefetch` / `fasterq-dump`.
 - **Fingerprint matcher**: enter allele sizes at the 7 DZ loci and see which clones are closest.
 - **Chromosomes**: genomes drawn to scale. Kan Yao's 28 chromosomes, and the largest scaffold pieces of Musang King, Monthong and the other assemblies (labelled as pieces, not chromosomes). Each bar opens its sequence at NCBI.
+- **Browse DNA**: a genome browser built into the app (igv.js) for Musang King and Kan Yao, reading UCSC GenArk's genome files directly. Pick a chromosome or piece, search a gene (GLT1, LOC111300001) or a position, and zoom down to the DNA letters. Tracks: NCBI RefSeq genes, GC content, repeats. There is no gene-count limit: a whole chromosome shows all its genes. Chromosome bars and "Browse DNA here" buttons open it.
 - **Genome browser buttons** on every assembly: NCBI Genome Data Viewer for RefSeq genomes, NGDC's genome browser for Genome Warehouse ones.
 - **Genomes** and **Projects** overviews.
 
@@ -46,3 +47,9 @@ python3 tools/fetch_chromosomes.py /tmp/durian_raw
 ```bash
 python3 tools/build_data.py /tmp/durian_raw app/data.js
 ```
+
+```bash
+python3 tools/make_ixx.py app/ixx
+```
+
+`make_ixx.py` writes a finer gene-name index for the two UCSC gene lists; UCSC's own index is too coarse for most gene IDs to be found.

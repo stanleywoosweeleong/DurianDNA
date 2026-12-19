@@ -54,6 +54,7 @@
     <a href="#match">Fingerprint matcher</a>
     <a href="#genomes">Genomes</a>
     <a href="#chromosomes">Chromosomes</a>
+    <a href="#browser">Browse DNA</a>
     <a href="#projects">Projects</a>
     <a href="#sources">Sources and method</a>
   </div>
@@ -108,9 +109,22 @@
 
     <section id="v-chromosomes" class="view" hidden>
       <h2>Kan Yao is the only durian assembled into whole chromosomes</h2>
-      <p class="note">Each bar is one DNA molecule, drawn to the same scale. Kan Yao's genome is assembled end to end into its 28 chromosomes. The other genomes are still in pieces (scaffolds), so their rows show their 28 largest pieces, sorted by size: they are not chromosomes, and a chromosome may be split over several pieces. Tap a bar to open that sequence at NCBI.</p>
+      <p class="note">Each bar is one DNA molecule, drawn to the same scale. Kan Yao's genome is assembled end to end into its 28 chromosomes. The other genomes are still in pieces (scaffolds), so their rows show their 28 largest pieces, sorted by size: they are not chromosomes, and a chromosome may be split over several pieces. Tap a bar to read its DNA: Musang King and Kan Yao open in the built-in browser, the others at NCBI.</p>
       <div class="chips" id="gchips" role="group" aria-label="Genomes to show"></div>
       <div id="karyos"></div>
+    </section>
+
+    <section id="v-browser" class="view" hidden>
+      <h2>Read the durian genome, down to the DNA letters</h2>
+      <p class="note">A genome browser for Musang King and Kan Yao, using the genome files hosted by the UCSC Genome Browser. Pick a chromosome or piece, or search a gene: Kan Yao genes have names such as GLT1 or TAF2, Musang King genes have IDs such as LOC111300001. Drag the view sideways to move along the DNA, and zoom in until the letters A, C, G and T appear. Unlike NCBI's viewer it has no gene limit: a whole chromosome shows every gene as a tick, and zooming in opens them into exons and names.</p>
+      <div class="btools">
+        <label>Genome <select id="bg"></select></label>
+        <label>Go to <select id="bseq"></select></label>
+        <form id="bform" class="bsearch"><label for="bq" class="sr">Gene or position</label><input id="bq" type="search" placeholder="Gene or position, e.g. GLT1"><button type="submit">Go</button></form>
+      </div>
+      <p class="small" id="bstatus">Loading the genome browser…</p>
+      <div id="gview"></div>
+      <p class="note small">Tracks: <b>Genes</b> from NCBI's annotation (thick blocks are exons, thin lines introns, arrows give the strand; click a gene for details), <b>GC content</b>, and <b>repeats</b>, which make up much of a plant genome. Sequence letters show when zoomed in below about 200 bases.</p>
     </section>
 
     <section id="v-projects" class="view" hidden>

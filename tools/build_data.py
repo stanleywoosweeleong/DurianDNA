@@ -304,6 +304,19 @@ for a in assemblies:
         # NCBI's Genome Data Viewer covers RefSeq-annotated genomes; others open the assembly page
         a["viewer"] = f"https://www.ncbi.nlm.nih.gov/gdv/browser/genome/?id={a['acc']}" if a["refseq"] else ""
 
+# Genomes hosted by UCSC GenArk can be read straight from the app with igv.js (CORS-enabled files)
+UCSC_HUBS = {
+    "GCF_002303985.1": {"dir": "GCF/002/303/985/GCF_002303985.1", "name": "GCF_002303985.1_Duzib1.0",
+                        "gc": "gc5Base", "rep": "windowMasker", "repLabel": "Repeats (WindowMasker)",
+                        "start": "NW_019167860.1:21222000-21240000"},
+    "GCF_047325235.1": {"dir": "GCF/047/325/235/GCF_047325235.1", "name": "GCF_047325235.1_ASM4732523v1",
+                        "gc": "gcOnFly", "rep": "rmsk", "repLabel": "Repeats (RepeatMasker)",
+                        "start": "NC_143172.1:8060000-8085000"},
+}
+for a in assemblies:
+    if a["acc"] in UCSC_HUBS:
+        a["ucsc"] = UCSC_HUBS[a["acc"]]
+
 SEQ_PATH = os.path.join(RAW, "sequences.json")
 if os.path.exists(SEQ_PATH):
     SEQ = load("sequences")
@@ -311,7 +324,7 @@ if os.path.exists(SEQ_PATH):
         q = SEQ.get(a["acc"])
         if q:
             a["seqs"] = {"total": q["total"], "nuclearLength": q["nuclearLength"],
-                         "top": [[t["name"], t["gb"], t["len"], t["gc"]] for t in q["top"]],
+                         "top": [[t["name"], t["gb"], t["len"], t["gc"], t["acc"]] for t in q["top"]],
                          "chromosomes": sum(t["chrom"] for t in q["top"]),
                          "organelles": [[o["type"], o["gb"], o["len"]] for o in q["organelles"]]}
 
