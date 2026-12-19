@@ -557,7 +557,9 @@ async function openBrowserNow(acc, locus) {
   }
 }
 $('bg').addEventListener('click', e => { const b = e.target.closest('button[data-g]'); if (b) openBrowser(b.dataset.g); });
-$('bseq').addEventListener('click', e => { const b = e.target.closest('button[data-locus]'); if (b) openBrowser(state.bg, b.dataset.locus); });
+/* After a chromosome tap, bring the viewer into sight: on a phone the button grid fills the screen above it. */
+const showViewer = () => $('bstatus').scrollIntoView({block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'});
+$('bseq').addEventListener('click', e => { const b = e.target.closest('button[data-locus]'); if (b) { openBrowser(state.bg, b.dataset.locus); showViewer(); } });
 $('bform').addEventListener('submit', async e => {
   e.preventDefault();
   const q = $('bq').value.trim(), st = $('bstatus'), btn = $('bform').querySelector('button');
