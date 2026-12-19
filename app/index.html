@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Durian clone DNA</title>
-<meta name="claude:search" content="A browser for every durian clone with public DNA data: genome assemblies, sequencing runs and SSR fingerprints from NCBI and published studies, grouped by clone name such as Musang King (D197), Monthong (D159) and Black Thorn (D200). Search and filter clones, open one to see its genomes, samples and run accessions, and match an SSR allele profile against 27 fingerprinted Malaysian clones. Durian yellow and husk green, like a field guide crossed with a genome database.">
+<meta name="claude:search" content="A browser for every durian clone with public DNA data: genome assemblies, sequencing runs and SSR fingerprints from NCBI, China's NGDC and published studies, grouped by clone name such as Musang King (D197), Monthong (D159) and Black Thorn (D200). Search and filter clones, open one to see its genomes, samples and run accessions, and match an SSR allele profile against 27 fingerprinted Malaysian clones. Durian yellow and husk green, like a field guide crossed with a genome database.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;800&family=Inter:wght@400;600&display=swap">
 <link rel="stylesheet" href="app.css">
@@ -15,7 +15,7 @@
   <div class="wrap hero-grid">
     <div>
       <h1>Every durian clone with public DNA, in one place</h1>
-      <p class="lede">Genome assemblies, sequencing runs and SSR fingerprints gathered from NCBI and published studies, grouped by clone: Musang King, Monthong, Black Thorn, D24 and more.</p>
+      <p class="lede">Genome assemblies, sequencing runs and SSR fingerprints gathered from NCBI, China's NGDC and published studies, grouped by clone: Musang King, Monthong, Black Thorn, D24 and more.</p>
       <dl class="figs" id="figs"></dl>
     </div>
     <svg class="durian" viewBox="0 0 320 300" role="img" aria-label="Drawing of an opened durian showing its yellow flesh">
@@ -63,7 +63,7 @@
 
     <section id="v-clones" class="view">
       <div class="tools">
-        <label class="search"><span class="sr">Search clones</span><input id="q" type="search" placeholder="Search name, D-number, alias, sample or run accession" autocomplete="off"></label>
+        <label class="search"><span class="sr">Search clones</span><input id="q" type="search" placeholder="Search name, D-number, alias, sample, run or NGDC accession" autocomplete="off"></label>
         <label><span class="sr">Sort</span>
           <select id="sort">
             <option value="data">Most data first</option>
@@ -99,8 +99,8 @@
     </section>
 
     <section id="v-genomes" class="view" hidden>
-      <h2>Eight genome assemblies, four of them since 2025</h2>
-      <p class="note">Assembly length and scaffold N50 (the scaffold size at which half the genome is in longer pieces; bigger means more contiguous). Kan Yao is the only chromosome-level durian genome.</p>
+      <h2 id="ghead">Genome assemblies</h2>
+      <p class="note">Assembly length and scaffold N50 (the scaffold size at which half the genome is in longer pieces; bigger means more contiguous). Every chromosome-level durian genome so far is of Kan Yao, from two institutes.</p>
       <div id="gbars"></div>
       <div class="scroll"><table class="stack" id="gtab"></table></div>
     </section>
@@ -113,14 +113,18 @@
 
     <section id="v-sources" class="view prose" hidden>
       <h2>Where the data comes from</h2>
-      <p>Every BioSample, sequencing run, BioProject and genome assembly that NCBI holds for the genus <i>Durio</i> was downloaded through the E-utilities API, then grouped by clone. ENA and DDBJ mirror the same records, so the run accessions here also open at the European Nucleotide Archive.</p>
+      <p>Every BioSample, sequencing run, BioProject and genome assembly that NCBI holds for the genus <i>Durio</i> was downloaded through the E-utilities API. ENA and DDBJ mirror the same records, so the run accessions here also open at the European Nucleotide Archive.</p>
+      <p>China's National Genomics Data Center (NGDC, part of CNCB) was searched through its public search API for durian BioProjects, BioSamples, raw-read archives (GSA) and Genome Warehouse assemblies. Two NGDC projects are mirrored into NCBI: the germplasm resequencing PRJCA041512 (as PRJDB37101, 114 samples) and the Kan Yao genome PRJCA023599 (as PRJDB30549). Mirrored samples carry their NGDC accession, so they are listed once and cross-linked. What only NGDC holds is added on top: the 98-tree germplasm resequencing PRJCA027184, twelve Kan Yao tissue samples (PRJCA026560), and three Kan Yao genome assemblies in the Genome Warehouse.</p>
       <h3>How clone names were matched</h3>
       <p>Submitters type cultivar names freely: "Musang King", "Musang king(D197)", "D197" and "Fruit of Musang King" are one clone. Names were matched to Malaysian Department of Agriculture registration numbers (D-numbers) where the name or number is unambiguous, using the common names listed by Siew et al. (2018), and Thai spellings were merged (Mon Thong, Mhon Thong, Monthong). Germplasm codes such as LNY12 or SYZ01MSW are kept as their own entries because their clone is not stated. Samples with no cultivar recorded are listed under "Unspecified"; no clone was guessed from cryptic sample labels.</p>
       <h3>Caveats</h3>
       <ul>
         <li>A clone label in a database is the submitter's claim. Siew et al. found that trees sold under the same D-number at different nurseries sometimes had different DNA (D7, D99, D159, D188 and D197 among them), and a 2025 preprint reports that the reference Musang King genome differs from other Musang King samples.</li>
         <li>With these seven SSR markers, D197 (Musang King) and D168 share one profile, as do D2 and D10, and D7 and D188. A match here narrows the field; it does not prove identity.</li>
-        <li>The Chinese National Genomics Data Center (NGDC) holds further durian resequencing data, such as PRJCA041512; only the parts mirrored into NCBI appear here.</li>
+        <li>NGDC's search API gives no read counts or file sizes, so sequence totals cover NCBI only. NGDC experiments are counted and linked, and their size shows as "not listed".</li>
+        <li>Germplasm codes such as SND05E appear in both PRJCA027184 (NGDC) and PRJDB37101 (NCBI), from different institutes. They are grouped under one code, but they may be separate trees or separate sequencing of the same tree.</li>
+        <li>Kan Yao genomes from the same institute appear in both archives with different sizes (NCBI 813–818 Mb; NGDC haplotypes 737 and 764 Mb, matching the Scientific Data paper), so they are listed separately.</li>
+        <li>One NGDC project returned by a "durian" search (PRJCA047534) is Salmonella from a durian cake and was left out.</li>
       </ul>
       <h3>Sources</h3>
       <ul id="refs"></ul>
@@ -130,7 +134,7 @@
   </div>
 </main>
 
-<footer class="band foot"><div class="wrap">Data: NCBI (public domain) and Siew et al. 2018, PeerJ 6:e4266 (CC BY 4.0). Built from <code>tools/build_data.py</code>.</div></footer>
+<footer class="band foot"><div class="wrap">Data: NCBI (public domain), NGDC/CNCB and Siew et al. 2018, PeerJ 6:e4266 (CC BY 4.0). Built from <code>tools/build_data.py</code>.</div></footer>
 
 <script src="data.js"></script>
 <script src="app.js"></script>

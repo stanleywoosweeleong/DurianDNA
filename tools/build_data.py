@@ -2,6 +2,7 @@
 
 Usage:
     python3 tools/fetch_ncbi.py  RAW_DIR          # download summaries (assembly, bioproject, biosample, sra)
+    python3 tools/fetch_ngdc.py  RAW_DIR          # optional: NGDC/CNCB records -> RAW_DIR/ngdc.json
     python3 tools/build_data.py  RAW_DIR app/data.js
 
 Clone names in NCBI are free text ("Musang king(D197)", "D24 -8133", "Mhon Thong" ...).
@@ -190,6 +191,7 @@ for v in S.values():
         "owner": owner.text if owner is not None and owner.text else v.get("organization", ""),
         "date": v["date"][:10], "projects": [], "runs": [], "bases": 0,
         "strategy": [], "platform": [], "organism": v["organism"],
+        "src": "NCBI", "ngdc": attrs.get("ngdc_sample_id", ""), "exps": [],
         "_clone_name": cname,
     }
 
@@ -231,9 +233,70 @@ for v in A.values():
 
 projects = []
 for v in B.values():
-    projects.append({"acc": v["project_acc"], "title": v["project_title"],
+    m = re.search(r"\((PRJCA\d+)\)", v["project_title"])
+    projects.append({"acc": v["project_acc"], "title": v["project_title"], "src": "NCBI",
+                     "mirrorOf": m.group(1) if m else "",
                      "org": v.get("organism_name", ""), "date": (v.get("registration_date") or "")[:10],
                      "desc": (v.get("project_description") or "")[:600]})
+
+# --- NGDC / CNCB (China) ---------------------------------------------------------
+NGDC_PATH = os.path.join(RAW, "ngdc.json")
+ngdc_new = 0
+if os.path.exists(NGDC_PATH):
+    N = load("ngdc")
+    linked = {s["ngdc"]: s for s in samples.values() if s["ngdc"]}
+    mirrors = {p["mirrorOf"]: p["acc"] for p in projects if p["mirrorOf"]}
+    exps_by_sample = collections.defaultdict(list)
+    for e in N["experiments"].values():
+        a = e["attrs"]
+        exps_by_sample[a["BioSample"]].append([e["id"], e["cra"], a.get("StrategyName", ""), a.get("PlatformName", "")])
+    for acc, r in N["samples"].items():
+        a = r["attrs"]
+        exps = sorted(exps_by_sample.get(acc, []))
+        if acc in linked:  # NCBI already mirrors this sample: just cross-link
+            linked[acc]["exps"] = exps
+            continue
+        desc = r.get("description") or ""
+        name = a.get("SampleName") or r["title"]
+        m = re.search(r"cv\.\s*([^)]+)|cultivar\s+(\S+)$", name + " " + desc)
+        raw = (m.group(1) or m.group(2)).strip() if m else r["title"]
+        geo = re.search(r"Collected from ([A-Za-z ]+)", desc)
+        tissue = re.match(r"(.+?) collected from", desc)
+        cid, cname = classify(raw, "Durio zibethinus")
+        samples[acc] = {
+            "acc": acc, "clone": cid, "raw": raw, "title": r["title"],
+            "tissue": tissue.group(1) if tissue else "", "geo": geo.group(1).strip() if geo else "",
+            "note": desc if not tissue else "", "owner": a.get("Organization", ""),
+            "date": a.get("Release date", ""), "projects": [a["BioProject"]], "runs": [], "bases": 0,
+            "strategy": sorted({x[2] for x in exps if x[2]}), "platform": sorted({x[3] for x in exps if x[3]}),
+            "organism": "Durio zibethinus", "src": "NGDC", "ngdc": acc, "exps": exps, "_clone_name": cname,
+        }
+        ngdc_new += 1
+    for g in N["gwh"]:
+        a = g["attrs"]
+        cult = a.get("biosample_cultivar_breed")
+        cid, cname = classify(cult, "Durio zibethinus")
+        dl = re.search(r"href='([^']+genome\.fasta\.gz)'", a.get("download", ""))
+        bs = re.search(r">(SAMC\d+)<", a.get("biosample", ""))
+        bp = re.search(r">(PRJCA\d+)<", a.get("bioproject", ""))
+        assemblies.append({
+            "acc": g["id"], "name": g["title"], "organism": "Durio zibethinus", "cultivar": cult or "",
+            "clone": cid, "level": "Chromosome" if "chromosome" in a.get("assembly_level", "").lower() else "Scaffold",
+            "submitter": a.get("submitter_organization", "").split(", ", 1)[-1] if "Pomology" in a.get("submitter_organization", "") else a.get("submitter_organization", ""),
+            "date": a.get("release_date", "").replace("-", "/"), "contigN50": None, "scaffoldN50": None,
+            "length": a.get("genome_size"), "biosample": bs.group(1) if bs else "", "project": bp.group(1) if bp else "",
+            "ftp": dl.group(1) if dl else "", "refseq": False, "src": "NGDC",
+            "url": re.search(r"href='([^']+)'", a.get("accession", "")).group(1),
+            "tech": re.sub(r"<br>", "; ", a.get("technology_and_coverage", "")), "annotated": a.get("has_annotation") == "Yes",
+            "_clone_name": cname,
+        })
+    for acc, r in N["projects"].items():
+        projects.append({"acc": acc, "title": r["title"].strip(), "src": "NGDC", "mirrorOf": "",
+                         "mirror": mirrors.get(acc, ""), "org": r["attrs"].get("Organization", ""),
+                         "date": "", "desc": (r.get("description") or "")[:600],
+                         "cras": sorted(c for c, x in N["gsa"].items() if x["attrs"].get("BioProject") == acc)})
+for a in assemblies:
+    a.setdefault("src", "NCBI")
 
 # --- Clone groups ---------------------------------------------------------------
 clones = {}
@@ -261,19 +324,21 @@ def clone(cid, name):
     return clones[cid]
 
 
-for s in samples.values():
+for s in sorted(samples.values(), key=lambda s: s["src"] != "NCBI"):
     c = clone(s["clone"], s.pop("_clone_name"))
     c["samples"].append(s["acc"])
     if s["raw"]:
         c["raw"].add(s["raw"])
     if s["geo"] and not s["geo"].lower().startswith(("missing", "not ")):
         c["countries"].add(s["geo"].split(":")[0].strip())
-    c["runs"] += len(s["runs"])
+    c.setdefault("sources", set()).add(s["src"])
+    c["runs"] += len(s["runs"]) or len(s["exps"])
     c["bases"] += s["bases"]
     c["strategies"].update(s["strategy"])
 for a in assemblies:
     c = clone(a["clone"], a.pop("_clone_name"))
     c["assemblies"].append(a["acc"])
+    c.setdefault("sources", set()).add(a["src"])
     c["strategies"].add("Genome assembly")
 for f in fingerprints:
     c = clone(f["id"], f["name"])
@@ -289,6 +354,7 @@ for c in clones.values():
     c["raw"] = sorted(c["raw"])
     c["countries"] = sorted(c["countries"])
     c["strategies"] = sorted(c["strategies"])
+    c["sources"] = sorted(c.get("sources", set()))
 
 data = {
     "generated": datetime.date.today().isoformat(),
@@ -307,4 +373,5 @@ with open(OUT, "w") as f:
     f.write(";\n")
 kinds = collections.Counter(c["kind"] for c in clones.values())
 print(f"{len(clones)} clone groups {dict(kinds)}, {len(samples)} samples, {len(assemblies)} assemblies, "
-      f"{len(projects)} projects, {sum(len(s['runs']) for s in samples.values())} runs, orphan runs {orphan_runs}")
+      f"{len(projects)} projects, {sum(len(s['runs']) for s in samples.values())} runs, orphan runs {orphan_runs}, "
+      f"NGDC-only samples {ngdc_new}, NGDC experiments {sum(len(s['exps']) for s in samples.values())}")
