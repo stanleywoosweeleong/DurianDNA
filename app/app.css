@@ -280,7 +280,7 @@ body.sheet-open{overflow:hidden}
 .share-in .note{margin:0}
 .qr-box{background:#fff;padding:10px;border-radius:14px;width:min(220px,62vw);box-shadow:0 0 0 2px var(--line)}
 .qr-box svg{display:block;width:100%;height:auto}
-.share-url{margin:0;width:100%;padding:8px 10px;border-radius:10px;background:var(--bg);border:1px solid var(--line);font:600 .9rem ui-monospace,monospace;overflow-wrap:anywhere;user-select:all}
+.share-url{margin:0;width:100%;padding:8px 10px;border-radius:10px;background:var(--bg);border:1px solid var(--line);font:600 .9rem/1.4 Inter,system-ui,sans-serif;overflow-wrap:anywhere;user-select:all}
 .share-actions{display:grid;gap:8px;width:100%}
 .btn-wa,.share-actions button{display:flex;align-items:center;justify-content:center;min-height:50px;border-radius:10px;font-weight:700;text-decoration:none;cursor:pointer}
 .btn-wa{background:#1F7A45;color:#fff;border:0}

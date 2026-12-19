@@ -24,7 +24,7 @@ const S = {
 
   /* header */
   /* .nw groups never split across lines, so a word such as 榴莲 is not broken in two */
-  'hero.h1.h': ['Every durian clone with public DNA, in one place', '<span class="nw">所有公开 DNA</span><span class="nw">的榴莲品系，</span><span class="nw">汇集一处</span>', 'Setiap klon durian dengan DNA terbuka, di satu tempat'],
+  'hero.h1.h': ['Every durian clone with public DNA, in one place', '<span class="nw">所有公开 DNA</span> <span class="nw">的榴莲品系，</span><span class="nw">汇集一处</span>', 'Setiap klon durian dengan DNA terbuka, di satu tempat'],
   'hero.lede': ['Genome assemblies, sequencing runs and SSR fingerprints from NCBI, China\'s NGDC and published studies, grouped by clone: Musang King, Monthong, Black Thorn, D24 and more.',
     '汇集 NCBI、中国 NGDC 和已发表研究中的基因组组装、测序数据与 SSR 指纹，按品系整理：猫山王、金枕头、黑刺、D24 苏丹王等。',
     'Himpunan genom, larian penjujukan dan cap jari SSR daripada NCBI, NGDC China dan kajian terbitan, disusun mengikut klon: Musang King, Monthong, Black Thorn, D24 dan lain-lain.'],
