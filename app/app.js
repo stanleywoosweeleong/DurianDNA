@@ -279,6 +279,7 @@ function karyo(a, H = 220, n = 28) {
     : t('k.capPieces', {n: items.length, total: fmt(q.total), pct: (100 * share).toFixed(0), rest: fmt(rest)});
   const org = q.organelles.map(o => t('k.organelle', {org: I18N.keys['org.' + o[0]] ? t('org.' + o[0]) : o[0].toLowerCase(), bp: fmt(o[2])})).join(', ');
   return `<div class="kwrap"><div class="karyo" style="--kh:${H}px;--tick:${tick}px"><div class="ax">${ticks}</div>${bars}</div><div class="klabels">${labels}</div></div>
+    <p class="khint">${esc(t('k.swipe', {n: items.length}))}</p>
     <div class="kcov${chrom ? '' : ' pc'}" title="${esc(t('k.cov'))}"><i style="width:${(100 * share).toFixed(1)}%"></i></div>
     <p class="kcap">${esc(what)}${org ? ' ' + esc(t('k.also', {x: org})) : ''}</p>`;
 }
@@ -292,6 +293,7 @@ function renderKaryos() {
   $('karyos').innerHTML = list.map(a => `<div class="kblock"><div class="khead"><b><a href="#${slug(a.clone)}">${esc(asmLabel(a))}</a></b>
     <span>${esc(a.acc)} · ${esc(t(isChromLevel(a) ? 'k.chromLevel' : 'k.pieces'))} · ${esc(mb(a.length))} · ${esc(a.date.slice(0, 4))}</span></div>
     ${karyo(a)}<p>${viewBtn(a)}</p></div>`).join('') || `<p class="note">${esc(t('k.pick'))}</p>`;
+  updateFades();
 }
 $('gchips').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
@@ -553,9 +555,22 @@ function route() {
   const tab = '#' + (v === 'clone' ? 'clones' : v);
   for (const a of $('tabs').children) a.getAttribute('href') === tab ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current');
   if (c) $('v-clone').scrollIntoView({block: 'start'});
+  const cur = $('tabs').querySelector('[aria-current]'), tb = $('tabs');
+  if (cur && (cur.offsetLeft < tb.scrollLeft || cur.offsetLeft + cur.offsetWidth > tb.scrollLeft + tb.clientWidth))
+    tb.scrollTo({left: cur.offsetLeft - (tb.clientWidth - cur.offsetWidth) / 2, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'});
+  updateFades();
   if (v === 'browser') { const p = state.bpend; state.bpend = null; openBrowser(p?.g || state.bg, p?.locus); }
 }
 addEventListener('hashchange', route);
+/* Fade the edge of a sideways-scrolling strip (tabs, chromosome pictures, wide tables) while there is more to see that way. */
+function fadeEdge(el) {
+  const more = el.scrollWidth - el.clientWidth;
+  const f = more < 2 ? '' : (el.scrollLeft > 2 ? 'l' : '') + (el.scrollLeft < more - 2 ? 'r' : '');
+  if (f) el.dataset.fade = f; else delete el.dataset.fade;
+}
+function updateFades() { for (const el of document.querySelectorAll('.scroll, .kwrap')) fadeEdge(el); }
+document.addEventListener('scroll', e => { if (e.target.matches?.('.scroll, .kwrap')) fadeEdge(e.target); }, {capture: true, passive: true});
+addEventListener('resize', updateFades, {passive: true});
 
 addEventListener('claude:export', e => e.detail.setRows('#list', filtered().map(c => ({
   Clone: c.name, 'D-number': c.dnum || '', Kind: kindOne(c.kind), 'Also called': c.aliases.join(', '),
@@ -568,6 +583,7 @@ function renderText() {
   I18N.applyStatic();
   renderFigs(); renderFilters(); renderMatcherText(); renderGenomes(); renderSources();
   renderList(); renderProjects(); renderKaryos();
+  updateFades();
 }
 I18N.onChange(() => {
   renderText();

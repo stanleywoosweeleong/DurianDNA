@@ -51,7 +51,7 @@ code{overflow-wrap:anywhere;font-size:.92em}
 input,select,button{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:2px solid var(--line);border-radius:8px;min-height:44px;padding:8px 12px}
 input[type=search]{width:100%}
 button{cursor:pointer;background:var(--card);font-weight:600}
-button:hover{border-color:var(--husk)}
+@media(hover:hover){button:hover{border-color:var(--husk)}}
 .chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}
 .chips button{border-radius:999px;padding:6px 14px;font-size:15px}
 .chips button[aria-pressed=true]{background:var(--husk);border-color:var(--husk);color:light-dark(#fff,#141a08)}
@@ -59,7 +59,7 @@ button:hover{border-color:var(--husk)}
 
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px}
 .card{display:flex;flex-direction:column;gap:6px;text-align:left;background:var(--card);border:2px solid var(--line);border-radius:12px;padding:14px 16px;color:var(--ink);text-decoration:none}
-.card:hover{border-color:var(--husk)}
+@media(hover:hover){.card:hover{border-color:var(--husk)}}
 .card b{font:800 20px/1.15 Archivo,sans-serif}
 .card .sub{color:var(--mute);font-size:14px}
 .tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:auto;padding-top:6px}
@@ -148,7 +148,8 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
   background:repeating-linear-gradient(to top,var(--husk) 0 9px,light-dark(#6f7f22,#8ea33c) 9px 12px);
   box-shadow:inset -3px 0 0 rgb(0 0 0 / .18),inset 3px 0 0 rgb(255 255 255 / .18)}
 .chr.pc{border-radius:4px;background:repeating-linear-gradient(135deg,var(--acc) 0 6px,light-dark(#e2703a,#ffab7e) 6px 9px)}
-.chr:hover,.chr:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.chr:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+@media(hover:hover){.chr:hover{outline:3px solid var(--acc);outline-offset:2px}}
 .klabels{display:flex;gap:5px;padding-left:52px;min-width:560px;font-size:12px;color:var(--mute)}
 .klabels span{flex:1 1 0;min-width:12px;text-align:center}
 .kcov{display:flex;height:12px;border-radius:6px;overflow:hidden;background:light-dark(#ece6c4,#2b3512);margin-top:10px;max-width:560px}
@@ -156,7 +157,7 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
 .kcov.pc i{background:var(--acc)}
 .kcap{font-size:14px;color:var(--mute);margin-top:4px}
 .btnlink{display:inline-flex;align-items:center;min-height:36px;padding:4px 12px;border-radius:8px;border:2px solid var(--husk);font-weight:600;text-decoration:none;margin:2px 6px 2px 0;white-space:nowrap}
-.btnlink:hover{background:var(--husk);color:light-dark(#fff,#141a08)}
+@media(hover:hover){.btnlink:hover{background:var(--husk);color:light-dark(#fff,#141a08)}}
 
 .btools{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:end;margin:12px 0}
 .btools label{display:flex;flex-direction:column;gap:4px;font-size:14px;color:var(--mute)}
@@ -188,3 +189,19 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
 #langpick button{width:min(18rem,84vw);min-height:58px;font-size:20px;font-weight:600;background:#fff;color:#1d2309;border:2px solid #4a5716;border-radius:14px;cursor:pointer}
 body.picking{overflow:hidden}
 :lang(zh-Hans) h1,:lang(zh-Hans) h2,:lang(zh-Hans) h3{line-height:1.3}
+
+/* Phones: a fade on the side of a sideways-scrolling strip that has more to show */
+.scroll[data-fade],.kwrap[data-fade]{--f:36px}
+[data-fade=r]{-webkit-mask-image:linear-gradient(to left,transparent,#000 var(--f));mask-image:linear-gradient(to left,transparent,#000 var(--f))}
+[data-fade=l]{-webkit-mask-image:linear-gradient(to right,transparent,#000 var(--f));mask-image:linear-gradient(to right,transparent,#000 var(--f))}
+[data-fade=lr]{-webkit-mask-image:linear-gradient(to right,transparent,#000 var(--f),#000 calc(100% - var(--f)),transparent);mask-image:linear-gradient(to right,transparent,#000 var(--f),#000 calc(100% - var(--f)),transparent)}
+.tabs .scroll{scrollbar-width:none;overscroll-behavior-x:contain}
+.tabs .scroll::-webkit-scrollbar{display:none}
+.khint{font-size:13px;color:var(--mute);margin:2px 0 0}
+.kwrap:not([data-fade]) + .khint{display:none}
+/* Bigger touch areas for small links, without changing the layout */
+@media(pointer:coarse){
+  td a,.ranks a,.card a,.sub a{padding-block:6px}
+  .ranks li{min-height:36px}
+  .chr::after{content:"";position:absolute;inset:-4px -3px}
+}

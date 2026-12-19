@@ -179,6 +179,7 @@ const S = {
   'piece.short': ['Piece {n}', '片段 {n}', 'Kepingan {n}'],
   'k.capChrom': ['{n} chromosomes hold {pct}% of the assembled DNA; {rest} small unplaced pieces hold the rest.', '{n} 条染色体包含 {pct}% 的已组装 DNA；其余位于 {rest} 个未定位的小片段中。', '{n} kromosom memegang {pct}% daripada DNA yang dihimpunkan; {rest} kepingan kecil yang tidak ditempatkan memegang selebihnya.'],
   'k.capPieces': ['Largest {n} of {total} pieces, holding {pct}% of the assembled DNA. The other {rest} pieces are too small to draw.', '{total} 个片段中最大的 {n} 个，包含 {pct}% 的已组装 DNA。其余 {rest} 个片段太小，无法绘出。', '{n} terbesar daripada {total} kepingan, memegang {pct}% daripada DNA yang dihimpunkan. {rest} kepingan lain terlalu kecil untuk dilukis.'],
+  'k.swipe': ['Swipe sideways to see all {n}.', '左右滑动可查看全部 {n} 条。', 'Leret ke sisi untuk melihat kesemua {n}.'],
   'k.organelle': ['{org} genome {bp} bp', '{org}基因组 {bp} bp', 'genom {org} {bp} bp'],
   'org.Chloroplast': ['chloroplast', '叶绿体', 'kloroplas'],
   'org.Mitochondrion': ['mitochondrion', '线粒体', 'mitokondria'],
