@@ -187,7 +187,7 @@ const opts = L.map((_, i) => [...new Set(D.ssr.profiles.flatMap(p => p.alleles[i
 /* Each locus: two rows of buttons (allele 1, allele 2); "–" means not scored. */
 const fpSel = L.map(() => ['', '']);
 $('fp').innerHTML = L.map((l, i) => `<fieldset><legend>${l}</legend>${[0, 1].map(j =>
-  `<div class="al" role="group" data-allele="${esc(l)}|${j + 1}"><span data-n="${j + 1}"></span><button type="button" data-i2="${i}" data-j="${j}" data-v="">–</button>${opts[i].map(o => `<button type="button" data-i2="${i}" data-j="${j}" data-v="${o}">${o}</button>`).join('')}</div>`).join('')}</fieldset>`).join('');
+  `<div class="al" role="group" data-allele="${esc(l)}|${j + 1}" style="--n:${Math.max(4, opts[i].length + 1)}"><span data-n="${j + 1}"></span><button type="button" data-i2="${i}" data-j="${j}" data-v="">–</button>${opts[i].map(o => `<button type="button" data-i2="${i}" data-j="${j}" data-v="${o}">${o}</button>`).join('')}</div>`).join('')}</fieldset>`).join('');
 function showFp() {
   for (const b of $('fp').querySelectorAll('button')) b.setAttribute('aria-pressed', String(fpSel[b.dataset.i2][b.dataset.j]) === b.dataset.v);
 }

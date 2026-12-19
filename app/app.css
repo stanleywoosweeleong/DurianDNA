@@ -258,9 +258,10 @@ body.picking{overflow:hidden}
 .fpbar{margin:0 0 12px}
 .fp{grid-template-columns:repeat(auto-fill,minmax(min(100%,17em),1fr))}
 .fp fieldset{grid-template-columns:1fr;gap:6px}
-.al{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
-.al>span{min-width:4.6em;font-size:.9rem;color:var(--mute);font-weight:600}
-.al button{min-width:3.4em;padding:6px 8px;font-variant-numeric:tabular-nums}
+/* one row of equal buttons per allele, so up to six sizes fit a 360 px phone without wrapping */
+.al{display:grid;grid-template-columns:repeat(var(--n,6),minmax(0,1fr));gap:6px;align-items:center}
+.al>span{grid-column:1/-1;font-size:.9rem;color:var(--mute);font-weight:600}
+.al button{padding:6px 2px;font-variant-numeric:tabular-nums;min-width:0}
 
 /* ---------- share box (QR, WhatsApp, copy link, Woo Brothers) ---------- */
 .sharebox{background:var(--card);border-top:2px solid var(--line)}
