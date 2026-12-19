@@ -53,6 +53,7 @@
     <a href="#clones">Clones</a>
     <a href="#match">Fingerprint matcher</a>
     <a href="#genomes">Genomes</a>
+    <a href="#chromosomes">Chromosomes</a>
     <a href="#projects">Projects</a>
     <a href="#sources">Sources and method</a>
   </div>
@@ -103,6 +104,13 @@
       <p class="note">Assembly length and scaffold N50 (the scaffold size at which half the genome is in longer pieces; bigger means more contiguous). Every chromosome-level durian genome so far is of Kan Yao, from two institutes.</p>
       <div id="gbars"></div>
       <div class="scroll"><table class="stack" id="gtab"></table></div>
+    </section>
+
+    <section id="v-chromosomes" class="view" hidden>
+      <h2>Kan Yao is the only durian assembled into whole chromosomes</h2>
+      <p class="note">Each bar is one DNA molecule, drawn to the same scale. Kan Yao's genome is assembled end to end into its 28 chromosomes. The other genomes are still in pieces (scaffolds), so their rows show their 28 largest pieces, sorted by size: they are not chromosomes, and a chromosome may be split over several pieces. Tap a bar to open that sequence at NCBI.</p>
+      <div class="chips" id="gchips" role="group" aria-label="Genomes to show"></div>
+      <div id="karyos"></div>
     </section>
 
     <section id="v-projects" class="view" hidden>

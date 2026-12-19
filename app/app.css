@@ -134,3 +134,26 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
   #gbars .row{grid-template-columns:1fr}
 }
 @media(prefers-reduced-motion:no-preference){.card{transition:border-color .15s}}
+
+.kblock{margin:22px 0 30px}
+.khead{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 14px;margin-bottom:8px}
+.khead b{font:800 20px Archivo,sans-serif}
+.khead span{color:var(--mute);font-size:14px}
+.kwrap{overflow-x:auto;padding-bottom:4px}
+.karyo{position:relative;display:flex;align-items:flex-end;gap:5px;height:var(--kh,220px);min-width:560px;padding-left:52px;margin-top:10px;
+  background:repeating-linear-gradient(to top,var(--line) 0 1px,transparent 1px var(--tick))}
+.karyo .ax{position:absolute;left:0;bottom:0;height:100%;width:48px;font-size:12px;color:var(--mute)}
+.karyo .ax span{position:absolute;right:6px;transform:translateY(50%);white-space:nowrap}
+.chr{flex:1 1 0;min-width:12px;display:block;border-radius:999px;position:relative;
+  background:repeating-linear-gradient(to top,var(--husk) 0 9px,light-dark(#6f7f22,#8ea33c) 9px 12px);
+  box-shadow:inset -3px 0 0 rgb(0 0 0 / .18),inset 3px 0 0 rgb(255 255 255 / .18)}
+.chr.pc{border-radius:4px;background:repeating-linear-gradient(135deg,var(--acc) 0 6px,light-dark(#e2703a,#ffab7e) 6px 9px)}
+.chr:hover,.chr:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.klabels{display:flex;gap:5px;padding-left:52px;min-width:560px;font-size:12px;color:var(--mute)}
+.klabels span{flex:1 1 0;min-width:12px;text-align:center}
+.kcov{display:flex;height:12px;border-radius:6px;overflow:hidden;background:light-dark(#ece6c4,#2b3512);margin-top:10px;max-width:560px}
+.kcov i{background:var(--husk)}
+.kcov.pc i{background:var(--acc)}
+.kcap{font-size:14px;color:var(--mute);margin-top:4px}
+.btnlink{display:inline-flex;align-items:center;min-height:36px;padding:4px 12px;border-radius:8px;border:2px solid var(--husk);font-weight:600;text-decoration:none;margin:2px 6px 2px 0;white-space:nowrap}
+.btnlink:hover{background:var(--husk);color:light-dark(#fff,#141a08)}

@@ -3,6 +3,7 @@
 Usage:
     python3 tools/fetch_ncbi.py  RAW_DIR          # download summaries (assembly, bioproject, biosample, sra)
     python3 tools/fetch_ngdc.py  RAW_DIR          # optional: NGDC/CNCB records -> RAW_DIR/ngdc.json
+    python3 tools/fetch_chromosomes.py RAW_DIR    # optional: sequence lengths -> RAW_DIR/sequences.json
     python3 tools/build_data.py  RAW_DIR app/data.js
 
 Clone names in NCBI are free text ("Musang king(D197)", "D24 -8133", "Mhon Thong" ...).
@@ -288,6 +289,8 @@ if os.path.exists(NGDC_PATH):
             "ftp": dl.group(1) if dl else "", "refseq": False, "src": "NGDC",
             "url": re.search(r"href='([^']+)'", a.get("accession", "")).group(1),
             "tech": re.sub(r"<br>", "; ", a.get("technology_and_coverage", "")), "annotated": a.get("has_annotation") == "Yes",
+            "viewer": (re.search(r"href='([^']+)'", a.get("view", "")) or [None, ""])[1]
+                      if a.get("jbrowse_data_available") == "true" else "",
             "_clone_name": cname,
         })
     for acc, r in N["projects"].items():
@@ -297,6 +300,20 @@ if os.path.exists(NGDC_PATH):
                          "cras": sorted(c for c, x in N["gsa"].items() if x["attrs"].get("BioProject") == acc)})
 for a in assemblies:
     a.setdefault("src", "NCBI")
+    if a["src"] == "NCBI":
+        # NCBI's Genome Data Viewer covers RefSeq-annotated genomes; others open the assembly page
+        a["viewer"] = f"https://www.ncbi.nlm.nih.gov/gdv/browser/genome/?id={a['acc']}" if a["refseq"] else ""
+
+SEQ_PATH = os.path.join(RAW, "sequences.json")
+if os.path.exists(SEQ_PATH):
+    SEQ = load("sequences")
+    for a in assemblies:
+        q = SEQ.get(a["acc"])
+        if q:
+            a["seqs"] = {"total": q["total"], "nuclearLength": q["nuclearLength"],
+                         "top": [[t["name"], t["gb"], t["len"], t["gc"]] for t in q["top"]],
+                         "chromosomes": sum(t["chrom"] for t in q["top"]),
+                         "organelles": [[o["type"], o["gb"], o["len"]] for o in q["organelles"]]}
 
 # --- Clone groups ---------------------------------------------------------------
 clones = {}

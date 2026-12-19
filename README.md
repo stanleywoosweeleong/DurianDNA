@@ -25,6 +25,8 @@ Clone names are free text in NCBI ("Musang King", "Musang king(D197)", "Fruit of
 - **Clones**: search by name, D-number, alias, sample or run accession, and filter by kind or by the data available.
 - **Clone page**: genome assemblies with download links, the SSR fingerprint, and every sample with its run links (ENA), plus a button that copies all run accessions for `prefetch` / `fasterq-dump`.
 - **Fingerprint matcher**: enter allele sizes at the 7 DZ loci and see which clones are closest.
+- **Chromosomes**: genomes drawn to scale. Kan Yao's 28 chromosomes, and the largest scaffold pieces of Musang King, Monthong and the other assemblies (labelled as pieces, not chromosomes). Each bar opens its sequence at NCBI.
+- **Genome browser buttons** on every assembly: NCBI Genome Data Viewer for RefSeq genomes, NGDC's genome browser for Genome Warehouse ones.
 - **Genomes** and **Projects** overviews.
 
 ## Refreshing the data
@@ -35,6 +37,10 @@ python3 tools/fetch_ncbi.py /tmp/durian_raw
 
 ```bash
 python3 tools/fetch_ngdc.py /tmp/durian_raw
+```
+
+```bash
+python3 tools/fetch_chromosomes.py /tmp/durian_raw
 ```
 
 ```bash

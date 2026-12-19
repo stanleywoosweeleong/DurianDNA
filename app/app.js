@@ -142,8 +142,12 @@ function renderClone(c) {
   if (c.kind === 'unspecified') h += `<p class="warn">These samples were deposited without a clone or cultivar name, so they cannot be attributed to a clone.</p>`;
   if (asms.length) {
     h += `<h3>Genome assemblies</h3><div class="scroll"><table class="stack"><thead><tr><th>Assembly</th><th>Level</th><th class="n">Length</th><th class="n">Scaffold N50</th><th>Submitter</th><th>Released</th><th>Download</th></tr></thead><tbody>${
-      asms.map(a => `<tr><td>${link(asmLink(a), a.acc)}<br><span class="sub">${esc(a.name)} · ${esc(a.src)}</span></td><td>${esc(a.level)}</td><td class="n">${a.length ? mb(a.length) : ''}</td><td class="n">${a.scaffoldN50 ? mb(a.scaffoldN50) : '—'}</td><td>${esc(a.submitter)}</td><td>${esc(a.date)}</td><td>${a.ftp ? (a.src === 'NGDC' ? link(a.ftp, 'Genome FASTA') : link(a.ftp + '/', 'FASTA and annotation')) : ''}</td></tr>`).join('')
+      asms.map(a => `<tr><td>${link(asmLink(a), a.acc)}<br><span class="sub">${esc(a.name)} · ${esc(a.src)}</span></td><td>${esc(a.level)}</td><td class="n">${a.length ? mb(a.length) : ''}</td><td class="n">${a.scaffoldN50 ? mb(a.scaffoldN50) : '—'}</td><td>${esc(a.submitter)}</td><td>${esc(a.date)}</td><td>${viewBtn(a)}<br>${a.ftp ? (a.src === 'NGDC' ? link(a.ftp, 'Genome FASTA') : link(a.ftp + '/', 'FASTA and annotation')) : ''}</td></tr>`).join('')
     }</tbody></table></div>`;
+    const ka = asms.filter(a => a.seqs).sort((x, y) => isChromLevel(y) - isChromLevel(x) || y.refseq - x.refseq)[0];
+    if (ka) h += `<h3>${isChromLevel(ka) ? 'Chromosomes' : 'Largest genome pieces'}</h3><p class="note small">${isChromLevel(ka)
+      ? `The ${ka.seqs.chromosomes} chromosomes of ${esc(ka.acc)}, to scale. Tap one to open its sequence.`
+      : `This genome is in ${fmt(ka.seqs.total)} pieces, not whole chromosomes. These are its 28 largest, to the same scale as Kan Yao's chromosomes.`}</p>${karyo(ka, 150)}<p><a href="#chromosomes">Compare with other durian genomes</a></p>`;
   }
   if (p) {
     h += `<h3>SSR DNA fingerprint</h3><p class="note small">Allele sizes (bp) at seven loci, from Siew et al. 2018.</p>${alleleGrid(p)}`;
@@ -226,8 +230,63 @@ const asmLabel = a => a.organism === 'Durio zibethinus' ? (cloneById[a.clone]?.n
 $('gbars').innerHTML = `<div class="legend"><span><i></i>Assembly length</span><span><i class="s"></i>Scaffold N50</span></div>` + D.assemblies.map(a =>
   `<div class="row"><div><b><a href="#${slug(a.clone)}">${esc(asmLabel(a))}</a></b><small>${esc(a.acc)} · ${esc(a.src)} · ${esc(a.level)} · ${esc(a.date.slice(0, 4))}</small></div>
    <div class="bars"><div><i style="width:calc(${(75 * a.length / maxLen).toFixed(1)}% )"></i>${esc(mb(a.length))}</div><div class="s">${a.scaffoldN50 ? `<i style="width:${Math.max(0.5, 75 * a.scaffoldN50 / maxN50).toFixed(1)}%"></i>${esc(mb(a.scaffoldN50))}` : '<span class="sub">N50 not listed by NGDC</span>'}</div></div></div>`).join('');
-$('gtab').innerHTML = `<thead><tr><th>Clone</th><th>Assembly</th><th>Level</th><th>Submitter</th><th class="n">Contig N50</th><th>Archive</th><th>Download</th></tr></thead><tbody>${D.assemblies.map(a =>
-  `<tr><td><a href="#${slug(a.clone)}">${esc(asmLabel(a))}</a></td><td>${link(asmLink(a), a.acc)}${a.refseq ? ' <span class="tag g">RefSeq</span>' : ''}</td><td>${esc(a.level)}</td><td>${esc(a.submitter)}</td><td class="n">${a.contigN50 ? esc(a.contigN50 >= 1e6 ? mb(a.contigN50) : fmt(a.contigN50) + ' bp') : '—'}</td><td>${esc(a.src)}</td><td>${a.ftp ? link(a.src === 'NGDC' ? a.ftp : a.ftp + '/', 'Files') : ''}</td></tr>`).join('')}</tbody>`;
+$('gtab').innerHTML = `<thead><tr><th>Clone</th><th>Assembly</th><th>Level</th><th>Submitter</th><th class="n">Contig N50</th><th>Archive</th><th>View and download</th></tr></thead><tbody>${D.assemblies.map(a =>
+  `<tr><td><a href="#${slug(a.clone)}">${esc(asmLabel(a))}</a></td><td>${link(asmLink(a), a.acc)}${a.refseq ? ' <span class="tag g">RefSeq</span>' : ''}</td><td>${esc(a.level)}</td><td>${esc(a.submitter)}</td><td class="n">${a.contigN50 ? esc(a.contigN50 >= 1e6 ? mb(a.contigN50) : fmt(a.contigN50) + ' bp') : '—'}</td><td>${esc(a.src)}</td><td>${viewBtn(a)} ${a.ftp ? link(a.src === 'NGDC' ? a.ftp : a.ftp + '/', 'Files') : ''}</td></tr>`).join('')}</tbody>`;
+
+/* ---------- chromosomes ---------- */
+const seqAsms = D.assemblies.filter(a => a.seqs);
+const scaleMax = Math.max(...seqAsms.map(a => a.seqs.top[0]?.[2] || 0));
+const isChromLevel = a => a.seqs.chromosomes >= 10;
+const asmName = a => {
+  const n = asmLabel(a);
+  return seqAsms.filter(b => asmLabel(b) === n).length > 1 ? `${n} (${a.acc})` : n;
+};
+function viewBtn(a) {
+  return a.viewer
+    ? `<a class="btnlink" href="${esc(a.viewer)}" target="_blank" rel="noopener">View in genome browser</a>`
+    : `<a class="btnlink" href="${esc(asmLink(a))}" target="_blank" rel="noopener">Assembly page</a>`;
+}
+function karyo(a, H = 220, n = 28) {
+  const q = a.seqs, chrom = isChromLevel(a);
+  const items = chrom
+    ? q.top.filter(t => t[0]).sort((x, y) => (+x[0] || 99) - (+y[0] || 99))
+    : q.top.slice(0, n);
+  const shown = items.reduce((t, x) => t + x[2], 0);
+  const share = shown / q.nuclearLength;
+  const rest = q.total - items.length - q.organelles.length;
+  const tick = (H * 10e6 / scaleMax).toFixed(2);
+  const ticks = [0, 10, 20, 30, 40].filter(m => m * 1e6 <= scaleMax)
+    .map(m => `<span style="bottom:${(100 * m * 1e6 / scaleMax).toFixed(2)}%">${m} Mb</span>`).join('');
+  const bars = items.map((t, i) => {
+    const label = chrom ? `Chromosome ${t[0]}` : `Piece ${i + 1} (scaffold)`;
+    return `<a class="chr${chrom ? '' : ' pc'}" style="height:${(100 * t[2] / scaleMax).toFixed(2)}%" href="${NCBI}/nuccore/${esc(t[1])}" target="_blank" rel="noopener" title="${esc(label)}: ${esc(mb(t[2]))}, GC ${esc(t[3])}% · ${esc(t[1])}" aria-label="${esc(label)}, ${esc(mb(t[2]))}"></a>`;
+  }).join('');
+  const labels = items.map((t, i) => `<span>${esc(chrom ? t[0] : i + 1)}</span>`).join('');
+  const what = chrom
+    ? `${items.length} chromosomes hold ${(100 * share).toFixed(1)}% of the assembled DNA; ${fmt(rest)} small unplaced pieces hold the rest.`
+    : `Largest ${items.length} of ${fmt(q.total)} pieces, holding ${(100 * share).toFixed(0)}% of the assembled DNA. The other ${fmt(rest)} pieces are too small to draw.`;
+  const org = q.organelles.map(o => `${o[0].toLowerCase()} genome ${fmt(o[2])} bp`).join(', ');
+  return `<div class="kwrap"><div class="karyo" style="--kh:${H}px;--tick:${tick}px"><div class="ax">${ticks}</div>${bars}</div><div class="klabels">${labels}</div></div>
+    <div class="kcov${chrom ? '' : ' pc'}" title="Share of the genome in the bars shown"><i style="width:${(100 * share).toFixed(1)}%"></i></div>
+    <p class="kcap">${esc(what)}${org ? ' Also: ' + esc(org) + '.' : ''}</p>`;
+}
+const DEFAULT_G = ['GCF_047325235.1', 'GCF_002303985.1', 'GCA_027921585.1'];
+state.gshow = DEFAULT_G.filter(x => seqAsms.some(a => a.acc === x));
+$('gchips').innerHTML = seqAsms.map(a => `<button type="button" data-g="${esc(a.acc)}">${esc(asmName(a))}</button>`).join('');
+function renderKaryos() {
+  for (const b of $('gchips').children) b.setAttribute('aria-pressed', state.gshow.includes(b.dataset.g));
+  const list = seqAsms.filter(a => state.gshow.includes(a.acc))
+    .sort((x, y) => isChromLevel(y) - isChromLevel(x) || state.gshow.indexOf(x.acc) - state.gshow.indexOf(y.acc));
+  $('karyos').innerHTML = list.map(a => `<div class="kblock"><div class="khead"><b><a href="#${slug(a.clone)}">${esc(asmLabel(a))}</a></b>
+    <span>${esc(a.acc)} · ${isChromLevel(a) ? 'chromosome-level' : 'scaffold pieces, not chromosomes'} · ${esc(mb(a.length))} · ${esc(a.date.slice(0, 4))}</span></div>
+    ${karyo(a)}<p>${viewBtn(a)}</p></div>`).join('') || '<p class="note">Pick a genome above.</p>';
+}
+$('gchips').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  const g = b.dataset.g;
+  state.gshow = state.gshow.includes(g) ? state.gshow.filter(x => x !== g) : [...state.gshow, g];
+  renderKaryos();
+});
 
 /* ---------- projects ---------- */
 const projSamples = {};
@@ -251,14 +310,15 @@ $('refs').innerHTML = [
   ['Teh et al. 2017. The draft genome of tropical fruit durian (Durio zibethinus). Nature Genetics 49:1633', 'https://www.nature.com/articles/ng.3972'],
   ['Chromosome-scale haploid genome assembly of Durio zibethinus KanYao. Scientific Data 2025', 'https://www.nature.com/articles/s41597-025-04656-y'],
   ['Crowning the King of Fruits: population structure and relatedness in Malaysian durians. bioRxiv 2025 (preprint)', 'https://www.biorxiv.org/content/10.1101/2025.10.29.685476v1'],
+  ['NCBI Datasets API: sequence lengths of every durian assembly (used for the chromosome pictures)', 'https://www.ncbi.nlm.nih.gov/datasets/docs/v2/'],
   ['NGDC / CNCB (China): BioProject, BioSample, GSA and Genome Warehouse records for durian', `${NGDC}/bioproject/browse/PRJCA027184`],
   ['Genomic resequencing reveals genetic diversity, population structure, and core collection of durian germplasm. Communications Biology 2025 (data: PRJCA041512)', 'https://doi.org/10.1038/s42003-025-08715-3'],
   ['The development of a core SSR marker set for DNA fingerprinting in durian. Horticulturae 2026', 'https://www.mdpi.com/2311-7524/12/9/1145']
 ].map(([t, u]) => `<li>${link(u, t)}</li>`).join('');
-$('gen').textContent = `Database snapshot taken ${D.generated}. Re-run tools/fetch_ncbi.py, tools/fetch_ngdc.py and tools/build_data.py to refresh.`;
+$('gen').textContent = `Database snapshot taken ${D.generated}. Re-run tools/fetch_ncbi.py, tools/fetch_ngdc.py, tools/fetch_chromosomes.py and tools/build_data.py to refresh.`;
 
 /* ---------- routing ---------- */
-const VIEWS = ['clones', 'clone', 'match', 'genomes', 'projects', 'sources'];
+const VIEWS = ['clones', 'clone', 'match', 'genomes', 'chromosomes', 'projects', 'sources'];
 function route() {
   const h = location.hash.slice(1);
   let v = VIEWS.includes(h) ? h : 'clones';
@@ -280,7 +340,7 @@ addEventListener('claude:export', e => e.detail.setRows('#list', filtered().map(
 function start(saved) {
   Object.assign(state, saved || {});
   $('q').value = state.q; $('sort').value = state.sort;
-  renderList(); renderProjects();
+  renderList(); renderProjects(); renderKaryos();
   if (Array.isArray(saved?.fp) && !state.preset) { writeFp(saved.fp); runMatch(); } else loadPreset();
   route();
 }
