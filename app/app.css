@@ -294,3 +294,6 @@ body.sheet-open{overflow:hidden}
   .tabs .wrap.scroll{flex-wrap:wrap;overflow:visible;gap:0 2px;-webkit-mask-image:none;mask-image:none}
   .tabs a{padding:8px 9px;min-height:44px;font-size:.92rem;display:inline-flex;align-items:center;border-bottom-width:3px}
 }
+
+/* Phones: the section tabs scroll away with the page, so they never cover the text under them */
+@media(max-width:600px){.tabs{position:static}html{scroll-padding-top:8px}}

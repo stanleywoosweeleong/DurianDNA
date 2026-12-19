@@ -366,7 +366,7 @@ function genomeConfig(a) {
     locus: u.start,
     tracks: [
       {name: t('b.track.genes'), type: 'annotation', format: 'bigbed', url: `${base}bbi/${u.name}.ncbiRefSeq.bb`,
-        searchTrix: `${base}ixIxx/${u.name}.ncbiRefSeq.ix`, displayMode: 'EXPANDED', color: '#4a5716', height: 160},
+        searchTrix: `${base}ixIxx/${u.name}.ncbiRefSeq.ix`, displayMode: phone() ? 'COLLAPSED' : 'EXPANDED', color: '#4a5716', height: phone() ? 70 : 160},
       {name: t('b.track.gc'), type: 'wig', format: 'bigwig', url: `${base}bbi/${u.name}.${u.gc}.bw`, color: '#c2410c', height: 40},
       {name: t('b.track.' + u.rep), type: 'annotation', format: 'bigbed', url: `${base}bbi/${u.name}.${u.rep}.bb`, displayMode: 'COLLAPSED', color: '#8a7a3a'}
     ]
@@ -491,7 +491,41 @@ function showStatus() {
 function bPlaceholder(a) {
   return a ? (a.local ? t('b.ph.pos', {x: a.local.start.split(':')[0]}) : t('b.ph.gene', {x: geneExample(a)})) : t('b.ph.gene', {x: 'GLT1'});
 }
-async function openBrowser(acc, locus) {
+/* Phones: igv.js's own toolbar, gear menus and drag handles do not fit, so they are trimmed;
+   our buttons above the viewer pick the genome and chromosome instead of igv's dropdown. */
+const phone = () => matchMedia('(max-width: 600px)').matches;
+const IGV_PHONE_CSS = `
+.igv-chromosome-select-widget-container{display:none!important}
+.igv-ui-popover,.igv-track-label-popover{max-width:calc(100vw - 24px)!important;min-width:0!important}
+.igv-ui-popover>div:last-child>div,.igv-track-label-popover__row{min-width:0!important;white-space:normal!important}
+.igv-ui-generic-dialog-container,.igv-ui-alert-dialog-container{left:12px!important;right:12px!important;width:auto!important;max-width:calc(100vw - 24px);transform:none!important}
+.igv-zoom-in-notice-container{left:auto!important;right:6px!important;transform:none!important}
+.igv-zoom-in-notice-container>div{font-size:13px!important}
+@media (max-width:600px){
+  .igv-logo,.igv-current-genome,.igv-search-container,.igv-navbar-toggle-button-container{display:none!important}
+  .igv-navbar{padding-left:6px;padding-right:6px}
+  .igv-navbar .igv-navbar-right-container .igv-zoom-widget input{width:90px}
+  .igv-track-label{pointer-events:none;max-width:45%;font-size:13px}
+}`;
+let noticeWatch = null;
+function tuneIgv() {
+  const root = $('gview').shadowRoot;
+  if (!root) return;
+  if (!root.getElementById('dna-igv-css')) {
+    const st = document.createElement('style'); st.id = 'dna-igv-css'; st.textContent = IGV_PHONE_CSS; root.appendChild(st);
+  }
+  /* igv.js writes "Zoom in to see features" in English; show it in the app's language. */
+  const fix = () => { for (const d of root.querySelectorAll('.igv-zoom-in-notice-container > div')) if (d.textContent !== t('b.zoomIn')) d.textContent = t('b.zoomIn'); };
+  fix();
+  if (!noticeWatch) { noticeWatch = new MutationObserver(fix); noticeWatch.observe(root, {childList: true, subtree: true}); }
+}
+/* One viewer at a time: requests wait their turn, so quick taps never stack a second viewer under the first. */
+let bQueue = Promise.resolve();
+function openBrowser(acc, locus) {
+  bQueue = bQueue.then(() => openBrowserNow(acc, locus), () => openBrowserNow(acc, locus));
+  return bQueue;
+}
+async function openBrowserNow(acc, locus) {
   const a = bAsms.find(x => x.acc === acc) || bAsms[0];
   if (!a) return;
   state.bg = a.acc; showBg();
@@ -505,7 +539,11 @@ async function openBrowser(acc, locus) {
       const cfg = genomeConfig(a);
       if (locus) cfg.locus = locus;
       if (igvBrowser) { igv.removeBrowser(igvBrowser); igvBrowser = null; }
+      $('gview').shadowRoot?.querySelectorAll('.igv-container').forEach(n => n.remove());
+      Object.assign(cfg, {showChromosomeWidget: false, showSVGButton: false, showCircularViewButton: false},
+        phone() ? {showGearColumn: false, showTrackDragHandles: false, showCenterGuideButton: false, showCursorTrackingGuideButton: false, showTrackLabelButton: false} : {});
       igvBrowser = await igv.createBrowser($('gview'), cfg);
+      tuneIgv();
       bGenome = a.acc;
       $('bq').placeholder = bPlaceholder(a);
     } else if (locus) await igvBrowser.search(locus);
