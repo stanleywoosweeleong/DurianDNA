@@ -640,12 +640,20 @@ $('gen').textContent = t('s.gen', {d: D.generated});
 
 /* ---------- routing ---------- */
 const VIEWS = ['clones', 'clone', 'match', 'genomes', 'chromosomes', 'browser', 'projects', 'sources'];
+/* Each section remembers how far down it was read: going back from a clone's page (the back link or the
+   phone's Back button) returns to the same place in the list, and so does switching tabs. A clone's page opens at its top. */
+const scrollMem = {};
+let curView = null;
 function route() {
   const h = location.hash.slice(1);
   let v = VIEWS.includes(h) ? h : 'clones';
   const c = h.startsWith('clone-') && cloneBySlug[h];
+  if (curView && curView !== 'clone') scrollMem[curView] = scrollY;
   if (c) { v = 'clone'; renderClone(c); }
   VIEWS.forEach(x => { $('v-' + x).hidden = x !== v; });
+  const back = v !== 'clone' && v !== curView && scrollMem[v] != null ? scrollMem[v] : null;
+  curView = v;
+  if (back !== null) requestAnimationFrame(() => scrollTo(0, back));
   const tab = '#' + (v === 'clone' ? 'clones' : v);
   for (const a of $('tabs').children) a.getAttribute('href') === tab ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current');
   if (c) $('v-clone').scrollIntoView({block: 'start'});
@@ -656,6 +664,31 @@ function route() {
   if (v === 'browser') { const p = state.bpend; state.bpend = null; openBrowser(p?.g || state.bg, p?.locus); }
 }
 addEventListener('hashchange', route);
+/* Back button: in an installed app there's no browser back button, so show one once there is a previous place
+   inside the app to go to. Each in-app step is numbered in history.state; step 0 is where the app was opened. */
+{
+  const b = $('goback');
+  const depth = () => (history.state && history.state.d) || 0;
+  const mark = () => {
+    if (!history.state || typeof history.state.d !== 'number') {
+      const prev = +sessionStorage.getItem('durian-depth') || 0;
+      history.replaceState({d: mark.ran ? prev + 1 : 0}, '');
+    }
+    sessionStorage.setItem('durian-depth', depth());
+    b.hidden = depth() < 1;
+  };
+  mark(); mark.ran = true;
+  addEventListener('hashchange', mark);
+  b.addEventListener('click', () => { if (depth() > 0) history.back(); });
+}
+/* Back to top: a round arrow button that shows once the page has been scrolled down a screen or so. */
+{
+  const b = $('totop');
+  const show = () => { b.hidden = scrollY < innerHeight * 0.8; };
+  addEventListener('scroll', show, {passive: true});
+  b.addEventListener('click', () => scrollTo({top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'}));
+  show();
+}
 /* Fade the edge of a sideways-scrolling strip (tabs, chromosome pictures, wide tables) while there is more to see that way. */
 function fadeEdge(el) {
   const more = el.scrollWidth - el.clientWidth;

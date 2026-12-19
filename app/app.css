@@ -305,3 +305,12 @@ body.sheet-open{overflow:hidden}
 .toast span{flex:1;min-width:0;font-weight:600}
 .toast button{flex:none;min-height:44px;border-color:#fff;background:#fff;color:#1d2309;font-weight:700}
 .toast #toastx{background:transparent;color:#fff;min-width:44px;padding:0}
+
+/* Back-to-top button, bottom right; it moves up when the "new version" bar is showing */
+.totop{position:fixed;right:max(14px,env(safe-area-inset-right,0px));bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:940;
+  width:52px;height:52px;padding:0;border-radius:14px;border:2px solid #fff;background:var(--husk);color:#fff;
+  display:flex;align-items:center;justify-content:center;box-shadow:0 4px 14px rgb(0 0 0 / .28)}
+.totop[hidden]{display:none}
+.goback{right:auto;left:max(14px,env(safe-area-inset-left,0px))}
+.toast:not([hidden]) ~ .totop{bottom:calc(84px + env(safe-area-inset-bottom,0px))}
+@media(hover:hover){.totop:hover{background:#3a4511;border-color:#fff}}
