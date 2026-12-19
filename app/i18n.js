@@ -9,6 +9,8 @@ const S = {
   'fs.label': ['Text size', '字体大小', 'Saiz teks'],
 
   /* share box */
+  'upd.msg': ['A new version is ready', '新版本已就绪', 'Versi baharu sudah sedia'],
+  'upd.go': ['Refresh', '刷新', 'Muat semula'],
   'share.btn': ['Share this app', '分享这个软件', 'Kongsi aplikasi ini'],
   'share.close': ['Close', '关闭', 'Tutup'],
   'share.h': ['Share this app', '分享这个软件', 'Kongsi aplikasi ini'],

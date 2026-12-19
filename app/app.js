@@ -424,8 +424,20 @@ const geneExample = a => a.acc === 'GCF_047325235.1' ? 'GLT1' : 'LOC111300001';
   });
   $('idone').addEventListener('click', markInstalled);
 }
-/* Phone caching (sw.js): app files, igv.js and every genome piece viewed are saved on the device. */
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+/* Phone caching (sw.js): app files, igv.js and every genome piece viewed are saved on the device.
+   On opening, and whenever the installed app comes back to the front, the page asks sw.js to look for a
+   newer version; if there is one, a bar offers Refresh (installed apps can stay open for days). */
+$('toastgo').addEventListener('click', () => location.reload());
+$('toastx').addEventListener('click', () => { $('toast').hidden = true; });
+if ('serviceWorker' in navigator) {
+  const askForUpdate = () => {
+    if (navigator.onLine === false) return;
+    navigator.serviceWorker.ready.then(reg => reg.active?.postMessage('check')).catch(() => {});
+  };
+  navigator.serviceWorker.addEventListener('message', e => { if (e.data === 'updated') $('toast').hidden = false; });
+  navigator.serviceWorker.register('sw.js').then(askForUpdate).catch(() => {});
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') askForUpdate(); });
+}
 async function showSaved() {
   if (!window.caches || !navigator.serviceWorker) return;
   try {
@@ -518,6 +530,19 @@ function tuneIgv() {
   const fix = () => { for (const d of root.querySelectorAll('.igv-zoom-in-notice-container > div')) if (d.textContent !== t('b.zoomIn')) d.textContent = t('b.zoomIn'); };
   fix();
   if (!noticeWatch) { noticeWatch = new MutationObserver(fix); noticeWatch.observe(root, {childList: true, subtree: true}); }
+}
+/* Touch: igv.js cancels every finger move over the tracks, so the page could not be scrolled there.
+   A move that starts mostly up or down is kept from igv.js and scrolls the page;
+   a sideways move goes to igv.js as before and pans along the DNA. */
+{
+  let x0 = 0, y0 = 0, mode = '';
+  const gv = $('gview');
+  gv.addEventListener('touchstart', e => { const p = e.touches[0]; x0 = p.clientX; y0 = p.clientY; mode = ''; }, {capture: true, passive: true});
+  gv.addEventListener('touchmove', e => {
+    if (e.touches.length !== 1) return;                     // two fingers: leave pinch to the browser and igv.js
+    if (!mode) { const p = e.touches[0]; mode = Math.abs(p.clientY - y0) > Math.abs(p.clientX - x0) ? 'v' : 'h'; }
+    if (mode === 'v') e.stopPropagation();
+  }, {capture: true, passive: true});
 }
 /* One viewer at a time: requests wait their turn, so quick taps never stack a second viewer under the first. */
 let bQueue = Promise.resolve();

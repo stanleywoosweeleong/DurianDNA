@@ -1,8 +1,12 @@
 /* Service worker for the durian app.
    1. Phone caching and offline start for the installed app:
       - core app files are saved when the worker installs;
-      - app files (same site): network first, falling back to the saved copy
-        if the network fails or takes longer than 3 s;
+      - app files (same site): network first, past the browser's own cache
+        (GitHub Pages lets browsers reuse a file for 10 minutes), falling back to
+        the saved copy if the network fails or takes longer than 3 s;
+      - when the page asks ("check"), on opening and whenever the installed app
+        comes back to the front, the app files are fetched again; if any changed,
+        the page is told ("updated") and offers a Refresh button;
       - igv.js (pinned version) and Google font files: saved once, reused;
       - genome data (byte ranges from UCSC or from this site): every piece
         viewed is saved, reused for 30 days, oldest dropped past 60 MB.
@@ -21,7 +25,9 @@ self.addEventListener('install', e => {
   e.waitUntil(caches.open(SHELL).then(c => Promise.all(CORE.map(f => c.add(f).catch(() => {})))));
 });
 self.addEventListener('activate', e => e.waitUntil((async () => {
-  for (const k of await caches.keys()) if (k.startsWith('durian-') && ![SHELL, STATIC, DNA].includes(k)) await caches.delete(k);
+  /* Other apps on stanleywoosweeleong.github.io share this cache storage, so only this app's own old caches are removed. */
+  const OWN_OLD = [];
+  for (const k of await caches.keys()) if (OWN_OLD.includes(k)) await caches.delete(k);
   await self.clients.claim();
 })()));
 
@@ -45,7 +51,7 @@ self.addEventListener('fetch', e => {
 /* ---------- app files: network first, saved copy as fallback ---------- */
 async function networkFirst(req) {
   const cache = await caches.open(SHELL);
-  const net = fetch(req).then(res => {
+  const net = (req.mode === 'navigate' ? fetch(req.url, {cache: 'no-cache', credentials: 'same-origin'}) : fetch(req, {cache: 'no-cache'})).then(res => {
     if (res.ok && res.status === 200) cache.put(req, res.clone());
     return res;
   });
@@ -175,3 +181,35 @@ async function joined(base, range) {
   headers['Content-Range'] = `bytes ${start}-${end}/${m.size}`;
   return new Response(body, {status: 206, headers});
 }
+
+/* ---------- update check, asked for by the page ----------
+   Each app file is fetched past the browser cache and compared with the saved copy.
+   If one differs, the new copy is saved and every open window is told, so it can offer Refresh. */
+const APP_FILES = ['./', 'index.html', 'app.js', 'app.css', 'i18n.js', 'data.js'];
+function sameBytes(a, b) {
+  if (a.byteLength !== b.byteLength) return false;
+  const x = new Uint8Array(a), y = new Uint8Array(b);
+  for (let i = 0; i < x.length; i++) if (x[i] !== y[i]) return false;
+  return true;
+}
+async function refreshFile(cache, url) {
+  try {
+    const res = await fetch(url, {cache: 'no-cache'});
+    if (!res.ok || res.status !== 200) return false;    // an error page never replaces the app
+    const old = await cache.match(url, {ignoreSearch: true});
+    const [a, b] = await Promise.all([old ? old.arrayBuffer() : null, res.clone().arrayBuffer()]);
+    await cache.put(url, res);
+    return !!a && !sameBytes(a, b);
+  } catch {
+    return false;
+  }
+}
+self.addEventListener('message', e => {
+  if (e.data !== 'check') return;
+  e.waitUntil((async () => {
+    const cache = await caches.open(SHELL);
+    const changed = (await Promise.all(APP_FILES.map(f => refreshFile(cache, new URL(f, self.registration.scope).href)))).some(Boolean);
+    if (!changed) return;
+    for (const c of await self.clients.matchAll({type: 'window'})) c.postMessage('updated');
+  })());
+});
