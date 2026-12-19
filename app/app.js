@@ -348,6 +348,25 @@ async function geneToTranscript(a, q) {
   return null;
 }
 const geneExample = a => a.acc === 'GCF_047325235.1' ? 'GLT1' : 'LOC111300001';
+/* Phone caching (sw.js): app files, igv.js and every genome piece viewed are saved on the device. */
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+async function showSaved() {
+  if (!window.caches || !navigator.serviceWorker) return;
+  try {
+    if (!(await caches.has('durian-dna-v1'))) { $('bcache').hidden = true; return; }
+    const c = await caches.open('durian-dna-v1');
+    let bytes = 0;
+    for (const k of await c.keys()) bytes += +((await c.match(k))?.headers.get('Content-Length')) || 0;
+    $('bsaved').textContent = bytes
+      ? `${(bytes / 1e6).toFixed(1)} MB of genome data you viewed is saved on this device, so it opens faster next time (up to 60 MB, kept 30 days).`
+      : 'Genome data you view is saved on this device, so it opens faster next time (up to 60 MB, kept 30 days).';
+    $('bcache').hidden = false;
+  } catch { $('bcache').hidden = true; }
+}
+$('bclear').addEventListener('click', async () => {
+  await caches.delete('durian-dna-v1').catch(() => {});
+  $('bsaved').textContent = 'Saved genome data cleared.';
+});
 /* The Monthong 2bit is stored in chunks; sw.js joins them, so it must control the page first. */
 async function swReady() {
   const sw = navigator.serviceWorker;
@@ -381,6 +400,7 @@ function busy(msg) {
 }
 function done(tok, msg, html) {
   if (tok !== busyToken) return;
+  setTimeout(showSaved, 2500);
   clearTimeout(busyTimer);
   $('gview').parentElement.classList.remove('busy');
   $('gview').removeAttribute('aria-busy');

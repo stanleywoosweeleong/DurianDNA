@@ -1,16 +1,151 @@
-/* Serves genomes/<acc>/genome.2bit as one file, stitched from the chunks
-   genome.2bit.0, .1, ... (GitHub limits single files to 100 MB).
-   Only that URL is handled; every other request goes straight to the network. */
-self.addEventListener('install', () => self.skipWaiting());
-self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
+/* Service worker for the durian app.
+   1. Phone caching, so repeat visits are fast and work on poor connections:
+      - app files (same site): network first, falling back to the saved copy
+        if the network fails or takes longer than 3 s;
+      - igv.js (pinned version) and Google font files: saved once, reused;
+      - genome data (byte ranges from UCSC or from this site): every piece
+        viewed is saved, reused for 30 days, oldest dropped past 60 MB.
+   2. Serves genomes/<acc>/genome.2bit as one file, stitched from the chunks
+      genome.2bit.0, .1, ... (GitHub limits single files to 100 MB). */
+const SHELL = 'durian-shell-v1', STATIC = 'durian-static-v1', DNA = 'durian-dna-v1';
+const DNA_MAX_BYTES = 60e6, DNA_MAX_AGE = 30 * 864e5, DNA_MAX_PIECE = 4e6;
+const GENOME_HOSTS = ['hgdownload.soe.ucsc.edu'];
 
-const manifests = {};
+self.addEventListener('install', () => self.skipWaiting());
+self.addEventListener('activate', e => e.waitUntil((async () => {
+  for (const k of await caches.keys()) if (k.startsWith('durian-') && ![SHELL, STATIC, DNA].includes(k)) await caches.delete(k);
+  await self.clients.claim();
+})()));
+
 self.addEventListener('fetch', e => {
-  const u = new URL(e.request.url);
-  if (u.origin !== self.location.origin || !u.pathname.endsWith('/genome.2bit')) return;
-  e.respondWith(joined(u.href.slice(0, -'genome.2bit'.length), e.request.headers.get('range')));
+  const req = e.request;
+  if (req.method !== 'GET') return;
+  const u = new URL(req.url), range = req.headers.get('range');
+  if (u.origin === self.location.origin && u.pathname.endsWith('/genome.2bit')) {
+    e.respondWith(joined(u.href.slice(0, -'genome.2bit'.length), range));
+  } else if (range && (u.origin === self.location.origin || GENOME_HOSTS.includes(u.hostname))) {
+    e.respondWith(rangeResponse(req.url, range));
+  } else if (GENOME_HOSTS.includes(u.hostname)) {
+    e.respondWith(savedFirst(DNA, req, true));
+  } else if (u.hostname === 'cdn.jsdelivr.net' || u.hostname === 'fonts.gstatic.com') {
+    e.respondWith(savedFirst(STATIC, req, false));
+  } else if (u.origin === self.location.origin) {
+    e.respondWith(networkFirst(req));
+  }
 });
 
+/* ---------- app files: network first, saved copy as fallback ---------- */
+async function networkFirst(req) {
+  const cache = await caches.open(SHELL);
+  const net = fetch(req).then(res => {
+    if (res.ok && res.status === 200) cache.put(req, res.clone());
+    return res;
+  });
+  const saved = await cache.match(req, {ignoreSearch: req.mode === 'navigate'});
+  if (!saved) return net;
+  const timeout = new Promise(ok => setTimeout(() => ok(null), 3000));
+  try {
+    return (await Promise.race([net, timeout])) || saved;
+  } catch {
+    return saved;
+  }
+}
+
+/* ---------- static or whole genome files: saved copy first ---------- */
+async function savedFirst(name, req, expire) {
+  const cache = await caches.open(name);
+  const saved = await cache.match(req);
+  if (saved && (!expire || fresh(saved))) return saved;
+  try {
+    const res = await fetch(req);
+    if (res.ok && res.status === 200) cache.put(req, stamp(res.clone()));
+    return res;
+  } catch (err) {
+    if (saved) return saved;
+    throw err;
+  }
+}
+
+/* ---------- genome byte ranges ----------
+   The Cache API cannot store partial (206) responses, so each piece is saved
+   as a whole response under a key that names the range. */
+const rangeKey = (url, a, b) => `${url}${url.includes('?') ? '&' : '?'}durian-range=${a}-${b}`;
+const fresh = res => Date.now() - (+res.headers.get('x-saved') || 0) < DNA_MAX_AGE;
+function stamp(res) {
+  const h = new Headers(res.headers);
+  h.set('x-saved', String(Date.now()));
+  return new Response(res.body, {status: res.status, statusText: res.statusText, headers: h});
+}
+
+/* Fetch bytes a..b of url (b inclusive), from the phone's cache when possible.
+   Returns {buf, total, status}. */
+async function cachedRange(url, a, b) {
+  const cache = await caches.open(DNA);
+  const key = b === undefined ? null : rangeKey(url, a, b);
+  if (key) {
+    const saved = await cache.match(key);
+    if (saved && fresh(saved)) return {buf: await saved.arrayBuffer(), total: saved.headers.get('x-total'), status: 206};
+  }
+  const res = await fetch(url, {headers: {Range: `bytes=${a}-${b === undefined ? '' : b}`}});
+  if (!res.ok) throw new Error(`${url}: ${res.status}`);
+  const buf = await res.arrayBuffer();
+  const total = (res.headers.get('content-range') || '').split('/')[1] || '';
+  if (key && res.status === 206 && buf.byteLength <= DNA_MAX_PIECE) {
+    await cache.put(key, new Response(buf, {headers: {'x-saved': String(Date.now()), 'x-total': total, 'Content-Length': String(buf.byteLength)}}));
+    trim();
+  }
+  return {buf, total, status: res.status};
+}
+
+async function rangeResponse(url, range) {
+  const r = /^bytes=(\d+)-(\d*)$/.exec(range.trim());
+  if (!r) return fetch(url, {headers: {Range: range}});
+  const a = +r[1], b = r[2] === '' ? undefined : +r[2];
+  try {
+    const {buf, total, status} = await cachedRange(url, a, b);
+    if (status !== 206) return new Response(buf, {status});
+    const end = a + buf.byteLength - 1;
+    return new Response(buf, {status: 206, headers: {
+      'Content-Range': `bytes ${a}-${end}/${total || '*'}`, 'Content-Length': String(buf.byteLength),
+      'Content-Type': 'application/octet-stream', 'Accept-Ranges': 'bytes'}});
+  } catch {
+    return fetch(url, {headers: {Range: range}});
+  }
+}
+
+/* Keep saved genome data under DNA_MAX_BYTES, dropping the oldest pieces first. */
+let trimming = false, putsSinceTrim = 0;
+async function trim() {
+  if (trimming || ++putsSinceTrim < 20) return;
+  trimming = true; putsSinceTrim = 0;
+  try {
+    const cache = await caches.open(DNA);
+    const keys = await cache.keys();
+    const items = [];
+    let total = 0;
+    for (const k of keys) {
+      const res = await cache.match(k);
+      if (!res) continue;
+      const size = +res.headers.get('Content-Length') || 0, t = +res.headers.get('x-saved') || 0;
+      if (Date.now() - t > DNA_MAX_AGE) { await cache.delete(k); continue; }
+      items.push({k, size, t}); total += size;
+    }
+    items.sort((x, y) => x.t - y.t);
+    for (const it of items) {
+      if (total <= DNA_MAX_BYTES) break;
+      await cache.delete(it.k); total -= it.size;
+    }
+  } finally {
+    trimming = false;
+  }
+}
+
+self.addEventListener('message', e => {
+  if (e.data === 'clear-dna') e.waitUntil(caches.delete(DNA).then(() => e.source?.postMessage('dna-cleared')));
+});
+
+/* ---------- Monthong: one virtual 2bit file from several chunks ---------- */
+const manifests = {};
 async function joined(base, range) {
   const m = await (manifests[base] ||= fetch(base + 'genome.json').then(r => {
     if (!r.ok) throw new Error('manifest ' + r.status);
@@ -23,11 +158,8 @@ async function joined(base, range) {
   const parts = [];
   for (let i = Math.floor(start / m.chunk); i * m.chunk <= end; i++) {
     const a = Math.max(start, i * m.chunk) - i * m.chunk, b = Math.min(end, (i + 1) * m.chunk - 1) - i * m.chunk;
-    parts.push(fetch(`${base}genome.2bit.${i}`, {headers: {Range: `bytes=${a}-${b}`}}).then(async res => {
-      if (!res.ok) throw new Error(`chunk ${i}: ${res.status}`);
-      const buf = await res.arrayBuffer();
-      return res.status === 206 ? buf : buf.slice(a, b + 1); // server ignored Range
-    }));
+    parts.push(cachedRange(`${base}genome.2bit.${i}`, a, b).then(({buf, status}) =>
+      status === 206 ? buf : buf.slice(a, b + 1))); // server ignored Range
   }
   const body = new Blob(await Promise.all(parts));
   const headers = {'Content-Type': 'application/octet-stream', 'Content-Length': String(body.size), 'Accept-Ranges': 'bytes'};
