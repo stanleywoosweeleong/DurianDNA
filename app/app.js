@@ -544,6 +544,58 @@ function tuneIgv() {
     if (mode === 'v') e.stopPropagation();
   }, {capture: true, passive: true});
 }
+/* Tapping a gene, a repeat or the GC graph: igv.js's own popup is wider than a phone and lists raw database fields in
+   English, so the app shows its own card instead, with the few facts that matter, in the app's language. */
+function seqLabel(chr) {
+  const a = bAsms.find(x => x.acc === bGenome), top = a?.seqs?.top || [];
+  if (a && isChromLevel(a)) { const x = top.find(x => (x[4] === chr || x[1] === chr) && x[0]); return x ? t('chrom.n', {n: x[0]}) : chr; }
+  const i = top.slice(0, 28).findIndex(x => x[4] === chr || x[1] === chr);
+  return i >= 0 ? t('piece.short', {n: i + 1}) : chr;
+}
+const bpLen = n => n < 1000 ? fmt(n) + ' bp' : (n / 1000).toFixed(n < 1e5 ? 1 : 0) + ' kb';
+const where = (chr, s, e, strand) => (chr ? t('f.at', {c: seqLabel(chr), r: `${fmt(s + 1)}–${fmt(e)}`}) : `${fmt(s + 1)}–${fmt(e)}`) + (strand === '+' ? t('f.plus') : strand === '-' ? t('f.minus') : '');
+const kvRow = (k, v) => v ? `<dt>${esc(t(k))}</dt><dd>${esc(v)}</dd>` : '';
+function geneCard(f) {
+  const ty = f.type ? (I18N.keys['gt.' + f.type] ? t('gt.' + f.type) : f.type.replace(/_/g, ' ')) : '';
+  const tx = [f.name !== f.name2 ? f.name : '', f.geneType].filter(Boolean).join(' · ');
+  return `<h2>${esc(f.name2 || f.name || t('b.track.genes'))}</h2><dl class="kv">${kvRow('f.does', f.description || t('f.noDesc'))}${kvRow('f.type', ty)}${kvRow('f.where', where(f.chr, f.start, f.end, f.strand))}${kvRow('f.size', bpLen(f.end - f.start))}${kvRow('f.tx', tx)}</dl>` +
+    (/^\d+$/.test(f.geneName || '') ? `<p>${link(`${NCBI}/gene/${f.geneName}`, t('f.ncbi'))}</p>` : '');
+}
+function onTrackClick(track, data, loc, features) {
+  let h = '';
+  if (track.type === 'annotation') {
+    const fs = (features || []).map(f => f._f || f);
+    if (!fs.length) return false;
+    if (fs.some(f => f.name2 || f.geneType || f.description)) {
+      const seen = new Set(), genes = fs.filter(f => { const k = f.name2 || f.name; return seen.has(k) ? false : seen.add(k); });
+      h = genes.slice(0, 3).map(geneCard).join('<hr>') + (genes.length > 3 ? `<p class="note small">${esc(t('f.more', {n: genes.length - 3}))}</p>` : '');
+    } else {
+      const f = fs[0];
+      h = `<h2>${esc(track.name)}</h2><dl class="kv">${kvRow('f.name', f.name && f.name !== '.' ? f.name : '')}${kvRow('f.where', where(f.chr, f.start, f.end))}${kvRow('f.size', bpLen(f.end - f.start))}</dl>`;
+    }
+  } else if (track.type === 'wig') {
+    const rows = (data || []).filter(d => d && typeof d === 'object');
+    const pairs = [];
+    rows.forEach((d, i) => { if (/^position/i.test(d.name)) pairs.push([String(d.value), rows[i + 1]?.value]); });
+    const num = x => +String(x).replace(/,/g, '');
+    const pick = pairs.find(([p]) => { const [s, e] = p.split('-').map(num); return loc >= s - 1 && loc <= (e || s); }) || pairs[0];
+    if (!pick || pick[1] == null) return false;
+    const [s, e] = pick[0].split('-').map(num), chr = igvBrowser?.referenceFrameList?.[0]?.chr || '';
+    h = `<h2>${esc(track.name)}</h2><dl class="kv">${kvRow('f.gcHere', num(pick[1]).toFixed(1) + '%')}${kvRow('f.where', where(chr, s - 1, e || s))}</dl>`;
+  } else return false;
+  showFeat(h);
+  return false;
+}
+function showFeat(h) {
+  const on = !!h;
+  if (on) { $('featbody').innerHTML = h; const h2 = $('featbody').querySelector('h2'); if (h2) h2.id = 'feath'; }
+  $('feat').hidden = !on;
+  document.body.classList.toggle('sheet-open', on);
+  if (on) $('featclose').focus();
+}
+$('featclose').addEventListener('click', () => showFeat(''));
+$('feat').addEventListener('click', e => { if (e.target === $('feat')) showFeat(''); });
+addEventListener('keydown', e => { if (e.key === 'Escape' && !$('feat').hidden) showFeat(''); });
 /* One viewer at a time: requests wait their turn, so quick taps never stack a second viewer under the first. */
 let bQueue = Promise.resolve();
 function openBrowser(acc, locus) {
@@ -568,6 +620,7 @@ async function openBrowserNow(acc, locus) {
       Object.assign(cfg, {showChromosomeWidget: false, showSVGButton: false, showCircularViewButton: false},
         phone() ? {showGearColumn: false, showTrackDragHandles: false, showCenterGuideButton: false, showCursorTrackingGuideButton: false, showTrackLabelButton: false} : {});
       igvBrowser = await igv.createBrowser($('gview'), cfg);
+      igvBrowser.on('trackclick', onTrackClick);
       tuneIgv();
       bGenome = a.acc;
       $('bq').placeholder = bPlaceholder(a);
@@ -683,9 +736,17 @@ addEventListener('hashchange', route);
 }
 /* Back to top: a round arrow button that shows once the page has been scrolled down a screen or so. */
 {
-  const b = $('totop');
-  const show = () => { b.hidden = scrollY < innerHeight * 0.8; };
+  const b = $('totop'), gv = $('gview').parentElement;
+  /* The round buttons stay off the DNA viewer: while it reaches into the bottom of the screen they step aside. */
+  const show = () => {
+    b.hidden = scrollY < innerHeight * 0.8;
+    const r = gv.getBoundingClientRect();
+    document.body.classList.toggle('float-off', r.height > 0 && r.top < innerHeight - 8 && r.bottom > innerHeight - 90);
+  };
   addEventListener('scroll', show, {passive: true});
+  addEventListener('resize', show);
+  addEventListener('hashchange', () => requestAnimationFrame(show));
+  if (window.ResizeObserver) new ResizeObserver(show).observe(gv);
   b.addEventListener('click', () => scrollTo({top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'}));
   show();
 }
