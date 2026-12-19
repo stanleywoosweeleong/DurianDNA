@@ -2,7 +2,9 @@
 
 A browser for every durian clone that has public DNA data on the web.
 
-Open `app/index.html` in any browser. It needs no server or build step, and it works offline once the Google Fonts are cached.
+**Live app: https://stanleywoosweeleong.github.io/DurianDNA/**
+
+Or open `app/index.html` in any browser. It needs no server or build step, and it works offline once the Google Fonts are cached.
 
 ## What's inside
 
