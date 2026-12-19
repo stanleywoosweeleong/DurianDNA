@@ -313,9 +313,16 @@ UCSC_HUBS = {
                         "gc": "gcOnFly", "rep": "rmsk", "repLabel": "Repeats (RepeatMasker)",
                         "start": "NC_143172.1:8060000-8085000"},
 }
+# Genomes with no UCSC hub, served from this repo (built by tools/build_monthong.py)
+LOCAL_GENOMES = {
+    "GCA_027921585.1": {"dir": "genomes/GCA_027921585.1", "minLen": 100000, "seqCount": 56,
+                        "seqLen": 601791512, "start": "JACKZG010000001.1:1000000-1040000"},
+}
 for a in assemblies:
     if a["acc"] in UCSC_HUBS:
         a["ucsc"] = UCSC_HUBS[a["acc"]]
+    if a["acc"] in LOCAL_GENOMES:
+        a["local"] = LOCAL_GENOMES[a["acc"]]
 
 SEQ_PATH = os.path.join(RAW, "sequences.json")
 if os.path.exists(SEQ_PATH):

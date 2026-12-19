@@ -242,7 +242,7 @@ const asmName = a => {
   return seqAsms.filter(b => asmLabel(b) === n).length > 1 ? `${n} (${a.acc})` : n;
 };
 function viewBtn(a) {
-  return (a.ucsc ? `<a class="btnlink" href="#browser" data-browse="${esc(a.acc)}">Browse DNA here</a>` : '') + (a.viewer
+  return (browsable(a) ? `<a class="btnlink" href="#browser" data-browse="${esc(a.acc)}">Browse DNA here</a>` : '') + (a.viewer
     ? `<a class="btnlink" href="${esc(a.viewer)}" target="_blank" rel="noopener">View in genome browser</a>`
     : `<a class="btnlink" href="${esc(asmLink(a))}" target="_blank" rel="noopener">Assembly page</a>`);
 }
@@ -259,7 +259,7 @@ function karyo(a, H = 220, n = 28) {
     .map(m => `<span style="bottom:${(100 * m * 1e6 / scaleMax).toFixed(2)}%">${m} Mb</span>`).join('');
   const bars = items.map((t, i) => {
     const label = chrom ? `Chromosome ${t[0]}` : `Piece ${i + 1} (scaffold)`;
-    const inApp = a.ucsc && t[4];
+    const inApp = (a.ucsc || (a.local && t[2] >= a.local.minLen)) && t[4];
     return `<a class="chr${chrom ? '' : ' pc'}" style="height:${(100 * t[2] / scaleMax).toFixed(2)}%" ${inApp ? `href="#browser" data-browse="${esc(a.acc)}" data-locus="${esc(t[4])}"` : `href="${NCBI}/nuccore/${esc(t[1])}" target="_blank" rel="noopener"`} title="${esc(label)}: ${esc(mb(t[2]))}, GC ${esc(t[3])}% · ${esc(t[1])}" aria-label="${esc(label)}, ${esc(mb(t[2]))}"></a>`;
   }).join('');
   const labels = items.map((t, i) => `<span>${esc(chrom ? t[0] : i + 1)}</span>`).join('');
@@ -289,10 +289,12 @@ $('gchips').addEventListener('click', e => {
   renderKaryos();
 });
 
-/* ---------- built-in genome browser (igv.js + UCSC GenArk files) ---------- */
+/* ---------- built-in genome browser (igv.js; UCSC GenArk files, or files on this site for Monthong) ---------- */
 const IGV_SRC = 'https://cdn.jsdelivr.net/npm/igv@3.8.10/dist/igv.min.js';
 const UCSC = 'https://hgdownload.soe.ucsc.edu/hubs/';
-const bAsms = D.assemblies.filter(a => a.ucsc);
+function browsable(a) { return !!(a.ucsc || a.local); }
+const bAsms = D.assemblies.filter(browsable);
+const bStart = a => (a.ucsc || a.local).start;
 let igvBrowser = null, igvLoading = null, bGenome = null;
 state.bg = state.bg || bAsms[0]?.acc;
 $('bg').innerHTML = bAsms.map(a => `<option value="${esc(a.acc)}">${esc(asmLabel(a))} (${esc(a.acc)})</option>`).join('');
@@ -303,6 +305,17 @@ function seqOptions(a) {
     `<option value="${esc(t[4])}">${chrom ? 'Chromosome ' + esc(t[0]) : 'Piece ' + (i + 1)} · ${esc(mb(t[2]))}</option>`).join('');
 }
 function genomeConfig(a) {
+  if (a.local) {
+    const l = a.local, base = l.dir + '/';
+    return {
+      genome: {id: a.acc, name: `${asmLabel(a)} (${a.acc})`, twoBitURL: base + 'genome.2bit', chromSizesURL: base + 'chrom.sizes'},
+      locus: l.start,
+      tracks: [
+        {name: 'GC content (1 kb windows)', type: 'wig', format: 'bigwig', url: base + 'gc.bw', color: '#c2410c', height: 40},
+        {name: 'Repeats (soft-masked in NCBI)', type: 'annotation', format: 'bigbed', url: base + 'repeats.bb', displayMode: 'COLLAPSED', color: '#8a7a3a'}
+      ]
+    };
+  }
   const u = a.ucsc, base = UCSC + u.dir + '/';
   return {
     genome: {id: a.acc, name: `${asmLabel(a)} (${a.acc})`, twoBitURL: base + a.acc + '.2bit',
@@ -335,6 +348,17 @@ async function geneToTranscript(a, q) {
   return null;
 }
 const geneExample = a => a.acc === 'GCF_047325235.1' ? 'GLT1' : 'LOC111300001';
+/* The Monthong 2bit is stored in chunks; sw.js joins them, so it must control the page first. */
+async function swReady() {
+  const sw = navigator.serviceWorker;
+  if (!sw) throw new Error('no service worker support');
+  if (sw.controller) return;
+  await sw.register('sw.js');
+  await Promise.race([
+    new Promise(ok => { if (sw.controller) ok(); else sw.addEventListener('controllerchange', ok, {once: true}); }),
+    new Promise((_, fail) => setTimeout(() => fail(new Error('service worker timeout')), 15000))
+  ]);
+}
 function loadIgvLib() {
   if (window.igv) return Promise.resolve();
   return igvLoading ||= new Promise((ok, fail) => {
@@ -350,19 +374,22 @@ async function openBrowser(acc, locus) {
   try {
     await loadIgvLib();
     if (!igvBrowser || bGenome !== a.acc) {
-      st.textContent = `Loading ${asmLabel(a)} from UCSC…`;
+      st.textContent = `Loading ${asmLabel(a)}…`;
+      if (a.local) await swReady();
       $('bseq').innerHTML = seqOptions(a);
       const cfg = genomeConfig(a);
       if (locus) cfg.locus = locus;
       if (igvBrowser) { igv.removeBrowser(igvBrowser); igvBrowser = null; }
       igvBrowser = await igv.createBrowser($('gview'), cfg);
       bGenome = a.acc;
-      $('bq').placeholder = 'Gene or position, e.g. ' + geneExample(a);
+      $('bq').placeholder = a.local ? 'Position, e.g. ' + a.local.start.split(':')[0] : 'Gene or position, e.g. ' + geneExample(a);
     } else if (locus) await igvBrowser.search(locus);
-    st.textContent = `${asmLabel(a)} genome (${a.acc}), ${isChromLevel(a) ? a.seqs.chromosomes + ' chromosomes' : fmt(a.seqs.total) + ' scaffold pieces'}. Data: UCSC Genome Browser.`;
+    st.textContent = a.local
+      ? `${asmLabel(a)} genome (${a.acc}): its ${a.local.seqCount} scaffold pieces of 100 kb or more, ${mb(a.local.seqLen)} of ${mb(a.seqs.nuclearLength)}. No genes have been annotated for this assembly. Data: NCBI, served from this site.`
+      : `${asmLabel(a)} genome (${a.acc}), ${isChromLevel(a) ? a.seqs.chromosomes + ' chromosomes' : fmt(a.seqs.total) + ' scaffold pieces'}. Data: UCSC Genome Browser.`;
   } catch (e) {
     console.error('genome browser:', e);
-    st.innerHTML = `The genome browser couldn't load here. This page may block data from other websites (the claude.ai copy does); it works on the <a href="https://stanleywoosweeleong.github.io/DurianDNA/#browser" target="_blank" rel="noopener">live site</a>, and the same genome opens in the <a href="https://genome.ucsc.edu/h/${esc(a.acc)}" target="_blank" rel="noopener">UCSC Genome Browser</a>.`;
+    st.innerHTML = `The genome browser couldn't load here. This page may block data from other websites (the claude.ai copy does); it works on the <a href="https://stanleywoosweeleong.github.io/DurianDNA/#browser" target="_blank" rel="noopener">live site</a>${a.ucsc ? `, and the same genome opens in the <a href="https://genome.ucsc.edu/h/${esc(a.acc)}" target="_blank" rel="noopener">UCSC Genome Browser</a>` : ''}.`;
   }
 }
 $('bg').addEventListener('change', e => openBrowser(e.target.value));
@@ -374,11 +401,12 @@ $('bform').addEventListener('submit', async e => {
   if (!igvBrowser) { st.textContent = 'The genome is still loading, try again in a moment.'; return; }
   btn.disabled = true; st.textContent = `Looking for ${q}…`;
   const a = bAsms.find(x => x.acc === state.bg);
-  const tx = q.includes(':') ? null : await geneToTranscript(a, q).catch(() => null);
+  const tx = q.includes(':') || !a.ucsc ? null : await geneToTranscript(a, q).catch(() => null);
   const found = await igvBrowser.search(tx || q).catch(() => false);
   btn.disabled = false;
   st.textContent = found ? `Showing ${q} in ${asmLabel(a)}. Zoom out with the minus button to see its neighbours.`
-    : `Nothing found for "${q}". Try a gene like ${geneExample(a)}, or a position like ${a.ucsc.start}.`;
+    : a.local ? `Nothing found for "${q}". ${asmLabel(a)} has no gene annotation, so only positions work, like ${bStart(a)}.`
+    : `Nothing found for "${q}". Try a gene like ${geneExample(a)}, or a position like ${bStart(a)}.`;
 });
 document.addEventListener('click', e => {
   const t = e.target.closest('[data-browse]'); if (!t) return;
@@ -409,12 +437,13 @@ $('refs').innerHTML = [
   ['Crowning the King of Fruits: population structure and relatedness in Malaysian durians. bioRxiv 2025 (preprint)', 'https://www.biorxiv.org/content/10.1101/2025.10.29.685476v1'],
   ['NCBI Datasets API: sequence lengths of every durian assembly (used for the chromosome pictures)', 'https://www.ncbi.nlm.nih.gov/datasets/docs/v2/'],
   ['UCSC Genome Browser GenArk hubs: genome sequence, NCBI RefSeq genes, GC content and repeats for Musang King and Kan Yao (used by Browse DNA)', 'https://hgdownload.soe.ucsc.edu/hubs/'],
+  ['NCBI GenBank GCA_027921585.1: Monthong genome FASTA, converted for Browse DNA by tools/build_monthong.py', 'https://www.ncbi.nlm.nih.gov/datasets/genome/GCA_027921585.1/'],
   ['igv.js genome browser (Robinson et al. 2023, Bioinformatics 39:btac830)', 'https://github.com/igvteam/igv.js'],
   ['NGDC / CNCB (China): BioProject, BioSample, GSA and Genome Warehouse records for durian', `${NGDC}/bioproject/browse/PRJCA027184`],
   ['Genomic resequencing reveals genetic diversity, population structure, and core collection of durian germplasm. Communications Biology 2025 (data: PRJCA041512)', 'https://doi.org/10.1038/s42003-025-08715-3'],
   ['The development of a core SSR marker set for DNA fingerprinting in durian. Horticulturae 2026', 'https://www.mdpi.com/2311-7524/12/9/1145']
 ].map(([t, u]) => `<li>${link(u, t)}</li>`).join('');
-$('gen').textContent = `Database snapshot taken ${D.generated}. Re-run tools/fetch_ncbi.py, tools/fetch_ngdc.py, tools/fetch_chromosomes.py, tools/build_data.py and tools/make_ixx.py to refresh.`;
+$('gen').textContent = `Database snapshot taken ${D.generated}. Re-run tools/fetch_ncbi.py, tools/fetch_ngdc.py, tools/fetch_chromosomes.py, tools/build_data.py, tools/make_ixx.py and tools/build_monthong.py to refresh.`;
 
 /* ---------- routing ---------- */
 const VIEWS = ['clones', 'clone', 'match', 'genomes', 'chromosomes', 'browser', 'projects', 'sources'];
