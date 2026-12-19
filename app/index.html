@@ -20,12 +20,13 @@
 <header class="band hero">
   <div class="wrap hero-grid">
     <div>
-      <h1>Every durian clone with public DNA, in one place</h1>
-      <p class="lede">Genome assemblies, sequencing runs and SSR fingerprints gathered from NCBI, China's NGDC and published studies, grouped by clone: Musang King, Monthong, Black Thorn, D24 and more.</p>
+      <div class="langs" role="group" data-ia="aria-label:lang.group"><button type="button" data-lang="en" lang="en">English</button><button type="button" data-lang="zh" lang="zh-Hans">中文</button><button type="button" data-lang="ms" lang="ms">Bahasa Melayu</button></div>
+      <h1 data-i="hero.h1">Every durian clone with public DNA, in one place</h1>
+      <p class="lede" data-i="hero.lede">Genome assemblies, sequencing runs and SSR fingerprints gathered from NCBI, China's NGDC and published studies, grouped by clone: Musang King, Monthong, Black Thorn, D24 and more.</p>
       <dl class="figs" id="figs"></dl>
-      <p class="install" id="install" hidden><button type="button" id="ibtn">Install as an app</button> <span id="ihint" class="small" hidden>On iPhone or iPad: tap the Share button <span aria-hidden="true">(the square with an arrow)</span>, then <b>Add to Home Screen</b>.</span> <button type="button" id="idone" class="idone" hidden>I've installed it</button></p>
+      <p class="install" id="install" hidden><button type="button" id="ibtn" data-i="install.btn">Install as an app</button> <span id="ihint" class="small" data-ih="install.hint.h" hidden>On iPhone or iPad: tap the Share button <span aria-hidden="true">(the square with an arrow)</span>, then <b>Add to Home Screen</b>.</span> <button type="button" id="idone" class="idone" data-i="install.done" hidden>I've installed it</button></p>
     </div>
-    <svg class="durian" viewBox="0 0 320 300" role="img" aria-label="Drawing of an opened durian showing its yellow flesh">
+    <svg class="durian" viewBox="0 0 320 300" role="img" data-ia="aria-label:hero.art" aria-label="Drawing of an opened durian showing its yellow flesh">
       <defs>
         <linearGradient id="husk" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8a9a2c"/><stop offset="1" stop-color="#4a5716"/></linearGradient>
         <linearGradient id="flesh" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe27a"/><stop offset="1" stop-color="#e9b62c"/></linearGradient>
@@ -55,15 +56,15 @@
   </div>
 </header>
 
-<nav class="tabs band" aria-label="Sections">
+<nav class="tabs band" aria-label="Sections" data-ia="aria-label:nav">
   <div class="wrap scroll" id="tabs">
-    <a href="#clones">Clones</a>
-    <a href="#match">Fingerprint matcher</a>
-    <a href="#genomes">Genomes</a>
-    <a href="#chromosomes">Chromosomes</a>
-    <a href="#browser">Browse DNA</a>
-    <a href="#projects">Projects</a>
-    <a href="#sources">Sources and method</a>
+    <a href="#clones" data-i="tab.clones">Clones</a>
+    <a href="#match" data-i="tab.match">Fingerprint matcher</a>
+    <a href="#genomes" data-i="tab.genomes">Genomes</a>
+    <a href="#chromosomes" data-i="tab.chromosomes">Chromosomes</a>
+    <a href="#browser" data-i="tab.browser">Browse DNA</a>
+    <a href="#projects" data-i="tab.projects">Projects</a>
+    <a href="#sources" data-i="tab.sources">Sources and method</a>
   </div>
 </nav>
 
@@ -72,17 +73,17 @@
 
     <section id="v-clones" class="view">
       <div class="tools">
-        <label class="search"><span class="sr">Search clones</span><input id="q" type="search" placeholder="Search name, D-number, alias, sample, run or NGDC accession" autocomplete="off"></label>
-        <label><span class="sr">Sort</span>
+        <label class="search"><span class="sr" data-i="clones.search">Search clones</span><input id="q" type="search" data-ia="placeholder:clones.ph" placeholder="Search name, D-number, alias, sample, run or NGDC accession" autocomplete="off"></label>
+        <label><span class="sr" data-i="clones.sort">Sort</span>
           <select id="sort">
-            <option value="data">Most data first</option>
-            <option value="name">Name A–Z</option>
-            <option value="dnum">D-number</option>
+            <option value="data" data-i="sort.data">Most data first</option>
+            <option value="name" data-i="sort.name">Name A–Z</option>
+            <option value="dnum" data-i="sort.dnum">D-number</option>
           </select>
         </label>
       </div>
-      <div class="chips" id="kinds" role="group" aria-label="Filter by kind"></div>
-      <div class="chips" id="avail" role="group" aria-label="Filter by data available"></div>
+      <div class="chips" id="kinds" role="group" data-ia="aria-label:filter.kind" aria-label="Filter by kind"></div>
+      <div class="chips" id="avail" role="group" data-ia="aria-label:filter.avail" aria-label="Filter by data available"></div>
       <p class="count" id="count"></p>
       <div class="grid" id="list"></div>
     </section>
@@ -90,73 +91,73 @@
     <section id="v-clone" class="view" hidden></section>
 
     <section id="v-match" class="view" hidden>
-      <h2>Match an SSR fingerprint</h2>
-      <p class="note">Enter the two allele sizes (bp) your sample shows at each of the seven DZ loci used by Siew et al. (2018). Clones are ranked by how many alleles they share with yours. Leave a locus blank if you didn't score it. Five of the seven loci carry most of the signal: DZ05 and DZ07 are the same in every clone.</p>
+      <h2 data-i="match.h">Match an SSR fingerprint</h2>
+      <p class="note" data-i="match.note">Enter the two allele sizes (bp) your sample shows at each of the seven DZ loci used by Siew et al. (2018). Clones are ranked by how many alleles they share with yours. Leave a locus blank if you didn't score it. Five of the seven loci carry most of the signal: DZ05 and DZ07 are the same in every clone.</p>
       <div class="presets">
-        <label for="preset">Load a clone's profile</label>
+        <label for="preset" data-i="match.load">Load a clone's profile</label>
         <select id="preset"></select>
-        <button type="button" id="clear">Clear</button>
+        <button type="button" id="clear" data-i="match.clear">Clear</button>
       </div>
       <form id="fp" class="fp" autocomplete="off"></form>
       <p class="note small" id="fpnote"></p>
       <ol class="ranks" id="ranks"></ol>
-      <h3>All 27 fingerprints</h3>
-      <p class="note small">Allele sizes in base pairs. Cells that differ from the commonest genotype at that locus are highlighted. Rows with the same symbol cannot be told apart with these markers.</p>
+      <h3 data-i="match.all">All 27 fingerprints</h3>
+      <p class="note small" data-i="match.allNote">Allele sizes in base pairs. Cells that differ from the commonest genotype at that locus are highlighted. Rows with the same symbol cannot be told apart with these markers.</p>
       <div class="scroll"><table class="fptab" id="fptab"></table></div>
-      <h3>Primers</h3>
+      <h3 data-i="match.primers">Primers</h3>
       <div class="scroll"><table id="primers"></table></div>
     </section>
 
     <section id="v-genomes" class="view" hidden>
       <h2 id="ghead">Genome assemblies</h2>
-      <p class="note">Assembly length and scaffold N50 (the scaffold size at which half the genome is in longer pieces; bigger means more contiguous). Every chromosome-level durian genome so far is of Kan Yao, from two institutes.</p>
+      <p class="note" data-i="genomes.note">Assembly length and scaffold N50 (the scaffold size at which half the genome is in longer pieces; bigger means more contiguous). Every chromosome-level durian genome so far is of Kan Yao, from two institutes.</p>
       <div id="gbars"></div>
       <div class="scroll"><table class="stack" id="gtab"></table></div>
     </section>
 
     <section id="v-chromosomes" class="view" hidden>
-      <h2>Kan Yao is the only durian assembled into whole chromosomes</h2>
-      <p class="note">Each bar is one DNA molecule, drawn to the same scale. Kan Yao's genome is assembled end to end into its 28 chromosomes. The other genomes are still in pieces (scaffolds), so their rows show their 28 largest pieces, sorted by size: they are not chromosomes, and a chromosome may be split over several pieces. Tap a bar to read its DNA: Kan Yao, Musang King and Monthong open in the built-in browser, the others at NCBI.</p>
-      <div class="chips" id="gchips" role="group" aria-label="Genomes to show"></div>
+      <h2 data-i="chrom.h">Kan Yao is the only durian assembled into whole chromosomes</h2>
+      <p class="note" data-i="chrom.note">Each bar is one DNA molecule, drawn to the same scale. Kan Yao's genome is assembled end to end into its 28 chromosomes. The other genomes are still in pieces (scaffolds), so their rows show their 28 largest pieces, sorted by size: they are not chromosomes, and a chromosome may be split over several pieces. Tap a bar to read its DNA: Kan Yao, Musang King and Monthong open in the built-in browser, the others at NCBI.</p>
+      <div class="chips" id="gchips" role="group" data-ia="aria-label:chrom.show" aria-label="Genomes to show"></div>
       <div id="karyos"></div>
     </section>
 
     <section id="v-browser" class="view" hidden>
-      <h2>Read the durian genome, down to the DNA letters</h2>
-      <p class="note">A genome browser for Kan Yao, Musang King and Monthong. Kan Yao and Musang King come from the UCSC Genome Browser's files. Monthong has none there, so its DNA is served from this site, built from NCBI's file. Pick a chromosome or piece, or search a gene: Kan Yao genes have names such as GLT1 or TAF2, Musang King genes have IDs such as LOC111300001. Monthong has no gene annotation yet, so it shows DNA, GC content and repeats only. Drag the view sideways to move along the DNA, and zoom in until the letters A, C, G and T appear. Unlike NCBI's viewer it has no gene limit: a whole chromosome shows every gene as a tick, and zooming in opens them into exons and names.</p>
+      <h2 data-i="b.h">Read the durian genome, down to the DNA letters</h2>
+      <p class="note" data-i="b.note">A genome browser for Kan Yao, Musang King and Monthong. Kan Yao and Musang King come from the UCSC Genome Browser's files. Monthong has none there, so its DNA is served from this site, built from NCBI's file. Pick a chromosome or piece, or search a gene: Kan Yao genes have names such as GLT1 or TAF2, Musang King genes have IDs such as LOC111300001. Monthong has no gene annotation yet, so it shows DNA, GC content and repeats only. Drag the view sideways to move along the DNA, and zoom in until the letters A, C, G and T appear. Unlike NCBI's viewer it has no gene limit: a whole chromosome shows every gene as a tick, and zooming in opens them into exons and names.</p>
       <div class="btools">
-        <label>Genome <select id="bg"></select></label>
-        <label>Go to <select id="bseq"></select></label>
-        <form id="bform" class="bsearch"><label for="bq" class="sr">Gene or position</label><input id="bq" type="search" placeholder="Gene or position, e.g. GLT1"><button type="submit">Go</button></form>
+        <label><span data-i="b.genome">Genome</span> <select id="bg"></select></label>
+        <label><span data-i="b.goto">Go to</span> <select id="bseq"></select></label>
+        <form id="bform" class="bsearch"><label for="bq" class="sr" data-i="b.searchLabel">Gene or position</label><input id="bq" type="search" placeholder="Gene or position, e.g. GLT1"><button type="submit" data-i="b.go">Go</button></form>
       </div>
-      <p class="small" id="bstatus" aria-live="polite"><span class="spin" aria-hidden="true"></span>Loading the genome browser…</p>
+      <p class="small" id="bstatus" aria-live="polite"><span class="spin" aria-hidden="true"></span><span data-i="b.loadingLib">Loading the genome browser…</span></p>
       <div class="gwrap"><div id="gview"></div><div id="gbusy" class="gbusy"><span class="spin"></span></div></div>
-      <p class="note small">Tracks: <b>Genes</b> from NCBI's annotation (Kan Yao and Musang King only; thick blocks are exons, thin lines introns, arrows give the strand; click a gene for details), <b>GC content</b>, and <b>repeats</b>, which make up much of a plant genome. Sequence letters show when zoomed in below about 200 bases.</p>
-      <p class="small bcache" id="bcache" hidden><span id="bsaved"></span> <button type="button" id="bclear" class="linkbtn">Clear saved DNA</button></p>
+      <p class="note small" data-ih="b.tracks.h">Tracks: <b>Genes</b> from NCBI's annotation (Kan Yao and Musang King only; thick blocks are exons, thin lines introns, arrows give the strand; click a gene for details), <b>GC content</b>, and <b>repeats</b>, which make up much of a plant genome. Sequence letters show when zoomed in below about 200 bases.</p>
+      <p class="small bcache" id="bcache" hidden><span id="bsaved"></span> <button type="button" id="bclear" class="linkbtn" data-i="b.clearSaved">Clear saved DNA</button></p>
     </section>
 
     <section id="v-projects" class="view" hidden>
-      <h2>Projects that deposited durian DNA</h2>
-      <div class="tools"><label class="search"><span class="sr">Search projects</span><input id="pq" type="search" placeholder="Search project titles"></label></div>
+      <h2 data-i="p.h">Projects that deposited durian DNA</h2>
+      <div class="tools"><label class="search"><span class="sr" data-i="p.search">Search projects</span><input id="pq" type="search" data-ia="placeholder:p.ph" placeholder="Search project titles"></label></div>
       <div class="scroll"><table class="stack" id="ptab"></table></div>
     </section>
 
     <section id="v-sources" class="view prose" hidden>
-      <h2>Where the data comes from</h2>
-      <p>Every BioSample, sequencing run, BioProject and genome assembly that NCBI holds for the genus <i>Durio</i> was downloaded through the E-utilities API. ENA and DDBJ mirror the same records, so the run accessions here also open at the European Nucleotide Archive.</p>
-      <p>China's National Genomics Data Center (NGDC, part of CNCB) was searched through its public search API for durian BioProjects, BioSamples, raw-read archives (GSA) and Genome Warehouse assemblies. Two NGDC projects are mirrored into NCBI: the germplasm resequencing PRJCA041512 (as PRJDB37101, 114 samples) and the Kan Yao genome PRJCA023599 (as PRJDB30549). Mirrored samples carry their NGDC accession, so they are listed once and cross-linked. What only NGDC holds is added on top: the 98-tree germplasm resequencing PRJCA027184, twelve Kan Yao tissue samples (PRJCA026560), and three Kan Yao genome assemblies in the Genome Warehouse.</p>
-      <h3>How clone names were matched</h3>
-      <p>Submitters type cultivar names freely: "Musang King", "Musang king(D197)", "D197" and "Fruit of Musang King" are one clone. Names were matched to Malaysian Department of Agriculture registration numbers (D-numbers) where the name or number is unambiguous, using the common names listed by Siew et al. (2018), and Thai spellings were merged (Mon Thong, Mhon Thong, Monthong). Germplasm codes such as LNY12 or SYZ01MSW are kept as their own entries because their clone is not stated. Samples with no cultivar recorded are listed under "Unspecified"; no clone was guessed from cryptic sample labels.</p>
-      <h3>Caveats</h3>
+      <h2 data-i="s.h">Where the data comes from</h2>
+      <p data-ih="s.p1.h">Every BioSample, sequencing run, BioProject and genome assembly that NCBI holds for the genus <i>Durio</i> was downloaded through the E-utilities API. ENA and DDBJ mirror the same records, so the run accessions here also open at the European Nucleotide Archive.</p>
+      <p data-i="s.p2">China's National Genomics Data Center (NGDC, part of CNCB) was searched through its public search API for durian BioProjects, BioSamples, raw-read archives (GSA) and Genome Warehouse assemblies. Two NGDC projects are mirrored into NCBI: the germplasm resequencing PRJCA041512 (as PRJDB37101, 114 samples) and the Kan Yao genome PRJCA023599 (as PRJDB30549). Mirrored samples carry their NGDC accession, so they are listed once and cross-linked. What only NGDC holds is added on top: the 98-tree germplasm resequencing PRJCA027184, twelve Kan Yao tissue samples (PRJCA026560), and three Kan Yao genome assemblies in the Genome Warehouse.</p>
+      <h3 data-i="s.h2">How clone names were matched</h3>
+      <p data-i="s.p3">Submitters type cultivar names freely: "Musang King", "Musang king(D197)", "D197" and "Fruit of Musang King" are one clone. Names were matched to Malaysian Department of Agriculture registration numbers (D-numbers) where the name or number is unambiguous, using the common names listed by Siew et al. (2018), and Thai spellings were merged (Mon Thong, Mhon Thong, Monthong). Germplasm codes such as LNY12 or SYZ01MSW are kept as their own entries because their clone is not stated. Samples with no cultivar recorded are listed under "Unspecified"; no clone was guessed from cryptic sample labels.</p>
+      <h3 data-i="s.h3">Caveats</h3>
       <ul>
-        <li>A clone label in a database is the submitter's claim. Siew et al. found that trees sold under the same D-number at different nurseries sometimes had different DNA (D7, D99, D159, D188 and D197 among them), and a 2025 preprint reports that the reference Musang King genome differs from other Musang King samples.</li>
-        <li>With these seven SSR markers, D197 (Musang King) and D168 share one profile, as do D2 and D10, and D7 and D188. A match here narrows the field; it does not prove identity.</li>
-        <li>NGDC's search API gives no read counts or file sizes, so sequence totals cover NCBI only. NGDC experiments are counted and linked, and their size shows as "not listed".</li>
-        <li>Germplasm codes such as SND05E appear in both PRJCA027184 (NGDC) and PRJDB37101 (NCBI), from different institutes. They are grouped under one code, but they may be separate trees or separate sequencing of the same tree.</li>
-        <li>Kan Yao genomes from the same institute appear in both archives with different sizes (NCBI 813–818 Mb; NGDC haplotypes 737 and 764 Mb, matching the Scientific Data paper), so they are listed separately.</li>
-        <li>One NGDC project returned by a "durian" search (PRJCA047534) is Salmonella from a durian cake and was left out.</li>
+        <li data-i="s.c1">A clone label in a database is the submitter's claim. Siew et al. found that trees sold under the same D-number at different nurseries sometimes had different DNA (D7, D99, D159, D188 and D197 among them), and a 2025 preprint reports that the reference Musang King genome differs from other Musang King samples.</li>
+        <li data-i="s.c2">With these seven SSR markers, D197 (Musang King) and D168 share one profile, as do D2 and D10, and D7 and D188. A match here narrows the field; it does not prove identity.</li>
+        <li data-i="s.c3">NGDC's search API gives no read counts or file sizes, so sequence totals cover NCBI only. NGDC experiments are counted and linked, and their size shows as "not listed".</li>
+        <li data-i="s.c4">Germplasm codes such as SND05E appear in both PRJCA027184 (NGDC) and PRJDB37101 (NCBI), from different institutes. They are grouped under one code, but they may be separate trees or separate sequencing of the same tree.</li>
+        <li data-i="s.c5">Kan Yao genomes from the same institute appear in both archives with different sizes (NCBI 813–818 Mb; NGDC haplotypes 737 and 764 Mb, matching the Scientific Data paper), so they are listed separately.</li>
+        <li data-i="s.c6">One NGDC project returned by a "durian" search (PRJCA047534) is Salmonella from a durian cake and was left out.</li>
       </ul>
-      <h3>Sources</h3>
+      <h3 data-i="s.h4">Sources</h3>
       <ul id="refs"></ul>
       <p class="small" id="gen"></p>
     </section>
@@ -164,8 +165,17 @@
   </div>
 </main>
 
-<footer class="band foot"><div class="wrap">Data: NCBI (public domain), NGDC/CNCB and Siew et al. 2018, PeerJ 6:e4266 (CC BY 4.0). Built from <code>tools/build_data.py</code>.</div></footer>
+<footer class="band foot"><div class="wrap" data-ih="foot.h">Data: NCBI (public domain), NGDC/CNCB and Siew et al. 2018, PeerJ 6:e4266 (CC BY 4.0). Built from <code>tools/build_data.py</code>.</div></footer>
 
+<div id="langpick" role="dialog" aria-modal="true" tabindex="-1" aria-label="Choose a language · 选择语言 · Pilih bahasa" hidden>
+  <img src="icons/icon-192.png" alt="" width="96" height="96">
+  <p class="lptitle"><span lang="en">Durian clone DNA</span><span lang="zh-Hans">榴莲品系 DNA</span><span lang="ms">DNA Klon Durian</span></p>
+  <button type="button" data-lang="en" lang="en">English</button>
+  <button type="button" data-lang="zh" lang="zh-Hans">中文</button>
+  <button type="button" data-lang="ms" lang="ms">Bahasa Melayu</button>
+</div>
+
+<script src="i18n.js"></script>
 <script src="data.js"></script>
 <script src="app.js"></script>
 </body>

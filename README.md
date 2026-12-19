@@ -32,6 +32,10 @@ Clone names are free text in NCBI ("Musang King", "Musang king(D197)", "Fruit of
 - **Genome browser buttons** on every assembly: NCBI Genome Data Viewer for RefSeq genomes, NGDC's genome browser for Genome Warehouse ones.
 - **Genomes** and **Projects** overviews.
 
+## Languages
+
+The app is in English, Chinese (Simplified) and Malay. On the first visit it asks which one to use and remembers the choice on that device; the buttons at the top of the page change it at any time. All the text lives in `app/i18n.js`, one line per phrase with the three languages side by side (`key: [English, 中文, Bahasa Melayu]`). Clone names, paper titles and the values submitters typed into NCBI and NGDC records are shown as recorded.
+
 ## Refreshing the data
 
 ```bash
