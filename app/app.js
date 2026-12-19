@@ -515,6 +515,7 @@ const IGV_PHONE_CSS = `
 .igv-zoom-in-notice-container>div{font-size:13px!important}
 @media (max-width:600px){
   .igv-logo,.igv-current-genome,.igv-search-container,.igv-navbar-toggle-button-container{display:none!important}
+  .igv-gear-menu-column{display:none!important}
   .igv-navbar{padding-left:6px;padding-right:6px}
   .igv-navbar .igv-navbar-right-container .igv-zoom-widget input{width:90px}
   .igv-track-label{pointer-events:none;max-width:45%;font-size:13px}
@@ -543,6 +544,8 @@ function tuneIgv() {
     if (!mode) { const p = e.touches[0]; mode = Math.abs(p.clientY - y0) > Math.abs(p.clientX - x0) ? 'v' : 'h'; }
     if (mode === 'v') e.stopPropagation();
   }, {capture: true, passive: true});
+  /* igv.js's track menu (English, desktop tools like 'Set track color') also opens on a long press; not on phones. */
+  gv.addEventListener('contextmenu', e => { if (phone()) { e.stopPropagation(); e.preventDefault(); } }, {capture: true});
 }
 /* Tapping a gene, a repeat or the GC graph: igv.js's own popup is wider than a phone and lists raw database fields in
    English, so the app shows its own card instead, with the few facts that matter, in the app's language. */
