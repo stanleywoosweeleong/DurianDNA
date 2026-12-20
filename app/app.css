@@ -260,7 +260,7 @@ body.picking{overflow:hidden}
 .presets{margin:16px 0 8px;border:2px solid var(--line);border-radius:10px;background:var(--card)}
 .presets summary{cursor:pointer;min-height:48px;display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;padding:8px 12px;font-weight:700}
 .presets .pcur{font-weight:600;color:var(--husk)}
-.pgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(6.2em,1fr));gap:6px;padding:4px 10px 12px}
+.pgrid{display:grid;flex:1 1 100%;width:100%;grid-template-columns:repeat(auto-fill,minmax(6.2em,1fr));gap:6px;padding:4px 10px 12px}
 .pgrid button{text-align:start;padding:6px 8px;line-height:1.2;min-height:44px;font-size:.9rem;overflow-wrap:anywhere}
 .pgrid button small{display:block;font-size:.85rem;font-weight:500;color:inherit;opacity:.85}
 .fpbar{margin:0 0 12px}
