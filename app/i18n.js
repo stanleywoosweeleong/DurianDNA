@@ -38,7 +38,7 @@ const S = {
   'fig.fp': ['SSR fingerprints', '个 SSR 指纹', 'cap jari SSR'],
   'fig.samples': ['DNA samples', '个 DNA 样本', 'sampel DNA'],
   'fig.runs': ['sequencing runs', '次测序运行', 'larian penjujukan'],
-  'fig.bases': ['raw sequence in NCBI', 'NCBI 原始序列', 'jujukan mentah NCBI'],
+  'fig.bases': ['raw sequence', '原始序列', 'jujukan mentah'],
   'install.btn': ['Install as an app', '安装此软件', 'Pasang sebagai aplikasi'],
   'install.hint.h': ['On iPhone or iPad: tap the Share button <span aria-hidden="true">(the square with an arrow)</span>, then <b>Add to Home Screen</b>.',
     '在 iPhone 或 iPad 上：点按“共享”按钮<span aria-hidden="true">（带向上箭头的方框）</span>，然后选择<b>“添加到主屏幕”</b>。',
