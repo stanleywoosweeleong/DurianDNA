@@ -331,6 +331,10 @@ body.sheet-open .totop,body.card-open .totop,body.float-off .totop{display:none}
 .feat-in .kv dt:lang(zh)::after{content:"："}
 .feat-in .kv dd{display:inline;margin:0;font-weight:600;overflow-wrap:anywhere}
 .feat-in .kv dd::after{content:"\A";white-space:pre}
+.feat-in .ncbi{margin:10px 0 0;padding:8px 10px;border:1px solid var(--line);border-radius:10px}
+.feat-in .ncbi h4{margin:0;font-size:1rem}
+.feat-in .ncbi p{margin:6px 0 0;line-height:1.45}
+.feat-in .ncbi .warn{color:var(--ink)}
 .feat-in hr{width:100%;border:0;border-top:1px solid var(--line);margin:10px 0 2px}
 .feat-in p{margin:8px 0 0}
 .feat-in .sheet-x{top:8px;right:8px}

@@ -603,13 +603,70 @@ function popupCard(track, data) {
   const genes = [...byGene];
   return genes.slice(0, 4).map(([title, gs]) => {
     const tKey = gs[0].some(d => fkey(d.name) === 'name2' && plain(d.value)) ? 'name2' : 'name';
-    if (gs.length === 1) return `<h2>${esc(title)}</h2><dl class="kv">${rows(gs[0], title === track.name ? [] : [tKey])}</dl>`;
+    const slot = ncbiSlot(val(gs[0], 'genename'), val(gs[0], 'description'), title);
+    if (gs.length === 1) return `<h2>${esc(title)}</h2><dl class="kv">${rows(gs[0], title === track.name ? [] : [tKey])}</dl>` + slot;
     const shared = SHARED.filter(k => gs.every(g => val(g, k) === val(gs[0], k)) && val(gs[0], k));
     const head = gs[0].filter(d => shared.includes(fkey(d.name))).sort((a, b) => SHARED.indexOf(fkey(a.name)) - SHARED.indexOf(fkey(b.name)));
-    return `<h2>${esc(title)}</h2><dl class="kv">${head.map(d => fieldRow(d.name, d.value)).join('')}</dl>` +
+    return `<h2>${esc(title)}</h2><dl class="kv">${head.map(d => fieldRow(d.name, d.value)).join('')}</dl>` + slot +
       `<p class="note small">${esc(t('f.txCount', {n: gs.length}))}</p>` +
       gs.map(g => `<h3>${esc(val(g, 'name') || title)}</h3><dl class="kv">${rows(g, ['name', 'name2', ...shared, ...(val(g, 'genename2') === val(g, 'name') ? ['genename2'] : [])])}</dl>`).join('');
   }).join('<hr>') + (genes.length > 4 ? `<p class="note small">${esc(t('f.more', {n: genes.length - 4}))}</p>` : '');
+}
+/* The gene's NCBI page, brought into the card: NCBI's public gene summary (E-utilities esummary), read when the card
+   opens, so the farmer sees NCBI's names, summary and exon count without leaving the app. One request per card,
+   remembered for the session; a failure says so plainly and keeps the NCBI link as the way to the full page. */
+const EUTILS = 'https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esummary.fcgi?db=gene&retmode=json&id=';
+const ncbiCache = new Map();
+function ncbiGenes(ids) {
+  const need = ids.filter(id => !ncbiCache.has(id));
+  if (need.length) {
+    const ctl = typeof AbortController === 'function' ? new AbortController() : null;
+    const timer = ctl && setTimeout(() => ctl.abort(), 15000);
+    const all = fetch(EUTILS + need.join(','), ctl ? {signal: ctl.signal} : {})
+      .then(r => { if (!r.ok) throw new Error('NCBI ' + r.status); return r.json(); })
+      .then(j => { if (!j || !j.result) throw new Error('NCBI: no result'); return j.result; })
+      .finally(() => timer && clearTimeout(timer));
+    for (const id of need) {
+      const one = all.then(r => r[id] && !r[id].error ? r[id] : null);
+      ncbiCache.set(id, one);
+      one.catch(() => ncbiCache.delete(id));   // a failed read is tried again on the next tap
+    }
+  }
+  return ids.map(id => ncbiCache.get(id));
+}
+const ncbiSlot = (id, desc, title) => /^\d+$/.test(id || '') ?
+  `<div class="ncbi" data-gid="${esc(id)}" data-desc="${esc(desc || '')}" data-title="${esc(title || '')}"><h4>${esc(t('n.head'))}</h4><p class="note small">${esc(t('n.loading'))}</p></div>` : '';
+function ncbiBlock(g, id, desc, title) {
+  const rows = [];
+  const add = (k, v) => { v = String(v ?? '').replace(/\s+/g, ' ').trim(); if (v) rows.push(`<dt>${esc(t(k))}</dt><dd>${esc(v)}</dd>`); };
+  if (g.currentid && String(g.currentid) !== '0' && String(g.currentid) !== id) add('n.replaced', g.currentid);
+  if (g.name && g.name !== title) add('n.symbol', g.name);
+  if (g.description && g.description.toLowerCase() !== desc.toLowerCase()) add('n.full', g.description);
+  add('n.aka', String(g.otheraliases || '').split(/\s*,\s*/).filter(Boolean).join(', '));
+  add('n.other', [...new Set(String(g.otherdesignations || '').split('|').map(x => x.trim()).filter(x => x && x.toLowerCase() !== (g.description || '').toLowerCase()))].join('; '));
+  const gi = Array.isArray(g.genomicinfo) ? g.genomicinfo[0] : null;
+  if (gi && gi.exoncount) add('n.exons', gi.exoncount);
+  if (gi && gi.chrstart != null && gi.chrstop != null && isFinite(gi.chrstart) && isFinite(gi.chrstop)) add('f.size', bpLen(Math.abs(gi.chrstop - gi.chrstart) + 1));
+  const o = g.organism || {};
+  add('n.organism', o.scientificname ? o.scientificname + (o.commonname ? ` (${o.commonname})` : '') : '');
+  const sum = String(g.summary || '').trim();
+  return `<h4>${esc(t('n.head'))}</h4>` + (rows.length ? `<dl class="kv">${rows.join('')}</dl>` : '') +
+    `<p class="small"><b>${esc(t('n.summary'))}</b>${esc(I18N.lang === 'zh' ? '：' : ': ')}${esc(sum || t('n.noSummary'))}</p>` +
+    (I18N.lang !== 'en' ? `<p class="note small">${esc(t('n.enOnly'))}</p>` : '') +
+    `<p class="note small">${link(`${NCBI}/gene/${id}`, t('f.ncbi'))}</p>`;
+}
+function fillNcbi() {
+  const slots = [...$('featbody').querySelectorAll('.ncbi[data-gid]')];
+  if (!slots.length) return;
+  const ids = [...new Set(slots.map(s => s.dataset.gid))];
+  ncbiGenes(ids).forEach((p, i) => p.then(g => {
+    for (const s of slots.filter(s => s.dataset.gid === ids[i] && s.isConnected))
+      s.innerHTML = g ? ncbiBlock(g, ids[i], s.dataset.desc, s.dataset.title) :
+        `<h4>${esc(t('n.head'))}</h4><p class="note small">${esc(t('n.none'))}</p>`;
+  }, () => {
+    for (const s of slots.filter(s => s.dataset.gid === ids[i] && s.isConnected))
+      s.innerHTML = `<h4>${esc(t('n.head'))}</h4><p class="note small warn">${esc(t('n.fail'))} ${link(`${NCBI}/gene/${ids[i]}`, t('f.ncbi'))}</p>`;
+  }));
 }
 function onTrackClick(track, data, loc, features) {
   let h = '';
@@ -625,6 +682,7 @@ function onTrackClick(track, data, loc, features) {
   } else h = popupCard(track, data);
   if (!h) return false;
   showFeat(h);
+  fillNcbi();
   return false;
 }
 function showFeat(h) {
