@@ -366,7 +366,7 @@ function genomeConfig(a) {
     locus: u.start,
     tracks: [
       {name: t('b.track.genes'), type: 'annotation', format: 'bigbed', url: `${base}bbi/${u.name}.ncbiRefSeq.bb`,
-        searchTrix: `${base}ixIxx/${u.name}.ncbiRefSeq.ix`, displayMode: phone() ? 'COLLAPSED' : 'EXPANDED', color: '#4a5716', height: phone() ? 70 : 160},
+        searchTrix: `${base}ixIxx/${u.name}.ncbiRefSeq.ix`, displayMode: 'EXPANDED', color: '#4a5716', height: 160},
       {name: t('b.track.gc'), type: 'wig', format: 'bigwig', url: `${base}bbi/${u.name}.${u.gc}.bw`, color: '#c2410c', height: 40},
       {name: t('b.track.' + u.rep), type: 'annotation', format: 'bigbed', url: `${base}bbi/${u.name}.${u.rep}.bb`, displayMode: 'COLLAPSED', color: '#8a7a3a'}
     ]
@@ -630,8 +630,8 @@ function showFeat(h) {
   const on = !!h;
   if (on) { $('featbody').innerHTML = h; const h2 = $('featbody').querySelector('h2'); if (h2) h2.id = 'feath'; }
   $('feat').hidden = !on;
-  document.body.classList.toggle('sheet-open', on);
-  if (on) $('featclose').focus();
+  document.body.classList.toggle('card-open', on);   // the page stays usable: tap another gene and the card follows
+  if (on) { $('feat').querySelector('.feat-in').scrollTop = 0; $('featclose').focus({preventScroll: true}); }
 }
 $('featclose').addEventListener('click', () => showFeat(''));
 $('feat').addEventListener('click', e => { if (e.target === $('feat')) showFeat(''); });
@@ -742,6 +742,7 @@ function route() {
   let v = VIEWS.includes(h) ? h : 'clones';
   const c = h.startsWith('clone-') && cloneBySlug[h];
   if (curView && curView !== 'clone') scrollMem[curView] = scrollY;
+  if (!$('feat').hidden) showFeat('');
   if (c) { v = 'clone'; renderClone(c); }
   VIEWS.forEach(x => { $('v-' + x).hidden = x !== v; });
   const back = v !== 'clone' && v !== curView && scrollMem[v] != null ? scrollMem[v] : null;

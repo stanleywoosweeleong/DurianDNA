@@ -137,9 +137,9 @@
       <p class="note" data-i="b.note">A genome browser for Kan Yao, Musang King and Monthong. Kan Yao and Musang King come from the UCSC Genome Browser's files. Monthong has none there, so its DNA is served from this site, built from NCBI's file. Pick a chromosome or piece, or search a gene: Kan Yao genes have names such as GLT1 or TAF2, Musang King genes have IDs such as LOC111300001. Monthong has no gene annotation yet, so it shows DNA, GC content and repeats only. Drag the view sideways to move along the DNA, and zoom in until the letters A, C, G and T appear. Unlike NCBI's viewer it has no gene limit: a whole chromosome shows every gene as a tick, and zooming in opens them into exons and names.</p>
       <div class="btools">
         <div class="bgroup"><span class="seglbl" data-i="b.genome">Genome</span><div class="seg" id="bg" role="group" data-ia="aria-label:b.genome"></div></div>
-        <form id="bform" class="bsearch"><label for="bq" class="sr" data-i="b.searchLabel">Gene or position</label><input id="bq" type="search" placeholder="Gene or position, e.g. GLT1"><button type="submit" data-i="b.go">Go</button></form>
       </div>
       <div class="bgroup" id="bseqbox" hidden><span class="seglbl" data-i="b.goto">Go to</span><div class="seqgrid" id="bseq" role="group" data-ia="aria-label:b.goto"></div></div>
+      <form id="bform" class="bsearch bsearch-near"><label for="bq" class="sr" data-i="b.searchLabel">Gene or position</label><input id="bq" type="search" placeholder="Gene or position, e.g. GLT1"><button type="submit" data-i="b.go">Go</button></form>
       <p class="small" id="bstatus" aria-live="polite"><span class="spin" aria-hidden="true"></span><span data-i="b.loadingLib">Loading the genome browser…</span></p>
       <div class="gwrap"><div id="gview"></div><div id="gbusy" class="gbusy"><span class="spin"></span></div></div>
       <p class="note small" data-ih="b.tracks.h">Tracks: <b>Genes</b> from NCBI's annotation (Kan Yao and Musang King only; thick blocks are exons, thin lines introns, arrows give the strand; click a gene for details), <b>GC content</b>, and <b>repeats</b>, which make up much of a plant genome. Sequence letters show when zoomed in below about 200 bases.</p>
@@ -206,7 +206,7 @@
   <button type="button" id="toastgo" data-i="upd.go">Refresh</button>
   <button type="button" id="toastx" data-ia="aria-label:share.close" aria-label="Close">✕</button>
 </div>
-<div id="feat" class="sheet" role="dialog" aria-modal="true" aria-labelledby="feath" hidden>
+<div id="feat" class="sheet peek" role="dialog" aria-modal="false" aria-labelledby="feath" hidden>
   <div class="share-in feat-in">
     <button type="button" class="sheet-x" id="featclose" data-ia="aria-label:share.close" aria-label="Close">×</button>
     <div id="featbody"></div>

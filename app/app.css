@@ -312,16 +312,24 @@ body.sheet-open{overflow:hidden}
   display:flex;align-items:center;justify-content:center;box-shadow:0 4px 14px rgb(0 0 0 / .28)}
 .totop[hidden]{display:none}
 .goback{right:auto;left:max(14px,env(safe-area-inset-left,0px))}
-body.sheet-open .totop,body.float-off .totop{display:none}
+body.sheet-open .totop,body.card-open .totop,body.float-off .totop{display:none}
 .toast:not([hidden]) ~ .totop{bottom:calc(84px + env(safe-area-inset-bottom,0px))}
 @media(hover:hover){.totop:hover{background:#3a4511;border-color:#fff}}
 
-/* Card for a tapped gene, repeat or GC bar (replaces igv.js's own popup) */
-.feat-in{align-items:stretch;text-align:left}
-.feat-in h2{margin:0;padding:6px 48px 0 0;overflow-wrap:anywhere}
-.feat-in .kv{margin:4px 0 0;grid-template-columns:fit-content(42%) minmax(0,1fr)}
-.feat-in .kv dd{overflow-wrap:anywhere}
-.feat-in hr{width:100%;border:0;border-top:1px solid var(--line);margin:8px 0}
-.feat-in p{margin:4px 0 0}
+/* Card for a tapped gene, repeat or GC bar (replaces igv.js's own popup): a low card at the bottom, no dimming,
+   the viewer stays usable above it; label above value so nothing is squeezed into a narrow column. */
+.sheet.peek{background:transparent;pointer-events:none;padding:0}
+.peek .feat-in{pointer-events:auto;align-items:stretch;text-align:left;gap:0;max-height:min(55vh,32rem);overflow-y:auto;
+  box-shadow:0 -6px 24px rgb(0 0 0 / .22);border:1px solid var(--line);border-bottom:0;padding-top:14px}
+@media(min-width:601px){.sheet.peek{align-items:flex-end;padding:0 16px}.peek .feat-in{border-radius:18px 18px 0 0;margin:0 auto}}
+.feat-in h2{margin:0;padding:4px 48px 0 0;font-size:1.25rem;overflow-wrap:anywhere}
 .feat-in h3{margin:12px 0 0;font-size:1rem;padding-top:8px;border-top:1px dashed var(--line);overflow-wrap:anywhere}
+.feat-in .kv{display:block;margin:2px 0 0}
+.feat-in .kv dt{margin-top:6px;font-size:0.95rem;color:var(--mute)}
+.feat-in .kv dd{font-weight:600}
+.feat-in .kv dd{margin:0;overflow-wrap:anywhere}
+.feat-in hr{width:100%;border:0;border-top:1px solid var(--line);margin:10px 0 2px}
+.feat-in p{margin:8px 0 0}
+.feat-in .sheet-x{top:8px;right:8px}
+.bsearch-near{margin:12px 0 0}
 .foot{padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))}
