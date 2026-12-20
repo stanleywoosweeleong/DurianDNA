@@ -3,7 +3,8 @@
       - core app files are saved when the worker installs;
       - the app's own files (page, scripts, styles, data) open from the saved copy at once. Each version of
         them lives in its own cache (durian-app-<time>), written in full and marked complete before it is used,
-        and an open page keeps reading the version it started with, so an old file never meets a new one;
+        and an open page keeps reading the version it started with (saved, so a restarted worker remembers),
+        so an old file never meets a new one. A version is deleted only once no open page uses it;
       - when the page asks ("check"), on opening and whenever the installed app comes back to the front,
         every app file is fetched again past the browser cache. Only when all of them arrive, and one differs,
         is a new version written. The time is noted and the page is told ("updated"), so it offers Refresh;
@@ -83,18 +84,40 @@ async function activeApp() {
   if (active && (active === SHELL || await caches.has(active))) return active;
   return (active = (await appVersions()).done[0] || SHELL);
 }
-/* Which version each open page started with, so its later files come from the same one. */
-const pinned = new Map();
+/* Which version each open page started with, so its later files come from the same one.
+   Kept in memory and saved in SHELL (as {clientId: {v: version, t: time}}), because the browser can stop
+   this worker between a page's first file and its last; a restarted worker reads it back. */
+const PINS = () => new URL('__pins', self.registration.scope).href;
+let pinsLoad = null, pinsWrite = Promise.resolve();
+function pins() {
+  return pinsLoad ||= (async () => {
+    try {
+      const r = await (await caches.open(SHELL)).match(PINS());
+      return new Map(r ? Object.entries(await r.json()) : []);
+    } catch { return new Map(); }
+  })();
+}
+async function savePins() {
+  const json = JSON.stringify(Object.fromEntries(await pins()));
+  return pinsWrite = pinsWrite.then(async () => (await caches.open(SHELL)).put(PINS(), new Response(json))).catch(() => {});
+}
+/* Forget pages that have closed or moved on. A page whose first file was just served may not be listed
+   as a client yet, so pins younger than a minute are kept. Returns the versions open pages still use. */
+async function livePins() {
+  const m = await pins();
+  const open = new Set((await self.clients.matchAll({includeUncontrolled: true, type: 'all'})).map(c => c.id));
+  let dropped = false;
+  for (const [id, p] of m) if (!open.has(id) && Date.now() - p.t > 6e4) { m.delete(id); dropped = true; }
+  if (dropped) await savePins();
+  return new Set([...m.values()].map(p => p.v));
+}
 async function appFile(e, u) {
   const req = e.request, nav = req.mode === 'navigate';
-  let name = nav ? null : pinned.get(e.clientId);
+  let name = nav ? null : (await pins()).get(e.clientId)?.v;
   if (!name || (name !== SHELL && !(await caches.has(name)))) name = await activeApp();
   if (nav && e.resultingClientId) {
-    pinned.set(e.resultingClientId, name);
-    if (pinned.size > 20) {
-      const open = new Set((await self.clients.matchAll({includeUncontrolled: true})).map(c => c.id));
-      for (const id of pinned.keys()) if (!open.has(id) && id !== e.resultingClientId) pinned.delete(id);
-    }
+    (await pins()).set(e.resultingClientId, {v: name, t: Date.now()});
+    e.waitUntil(savePins());                       // the worker stays alive until the pin is saved
   }
   const key = nav ? new URL('./', self.registration.scope).href : u.origin + u.pathname;
   const saved = await (await caches.open(name)).match(key);
@@ -116,16 +139,20 @@ async function stageVersion(files) {
     throw err;
   }
   active = name;
-  /* Keep this version and the one before it (pages opened on it still read it); drop older ones, and
-     half-written ones left by an interrupted update more than ten minutes ago. */
+  await cleanVersions();
+  return name;
+}
+/* Keep the newest complete version and every version an open page still reads; drop the others, and
+   half-written ones left by an interrupted update more than ten minutes ago. Runs after each check,
+   so a version is removed soon after the last page using it closes. */
+async function cleanVersions() {
   const {names, done} = await appVersions();
-  const keep = new Set([name, ...done.filter(n => n !== name).slice(0, 1)]);
+  const used = await livePins();
   for (const n of names) {
-    if (keep.has(n)) continue;
+    if (n === done[0] || used.has(n)) continue;
     if (!done.includes(n) && Date.now() - appTime(n) < 6e5) continue;
     await caches.delete(n);
   }
-  return name;
 }
 
 /* ---------- other files from this site: network first, saved copy as fallback ---------- */
@@ -311,6 +338,7 @@ async function check() {
       if (changed) await cache.put(STAMP(), new Response(String(Date.now()))).catch(() => {});
     }
   }
+  await cleanVersions().catch(() => {});
   const s = await cache.match(STAMP());
   return s ? +(await s.text()) || 0 : 0;
 }
