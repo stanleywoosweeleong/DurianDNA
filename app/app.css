@@ -110,7 +110,7 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
 .ranks a{font-weight:600}
 .ranks .bar{height:22px;border-radius:4px;background:light-dark(#ece6c4,#2b3512);overflow:hidden}
 .ranks .bar i{display:block;height:100%;background:var(--husk)}
-.ranks li.top .bar i{background:var(--acc)}
+.ranks li.best .bar i{background:var(--acc)}
 .ranks .n{text-align:right;font-variant-numeric:tabular-nums}
 .fptab td,.fptab th{white-space:nowrap;padding:6px 8px;font-variant-numeric:tabular-nums}
 .fptab td.d{background:var(--hi)}

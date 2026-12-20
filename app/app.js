@@ -239,7 +239,7 @@ function runMatch() {
     : t('match.closest', {best, total}));
   $('ranks').innerHTML = res.slice(0, 10).map(({p, s}) => {
     const c = cloneById[p.id];
-    return `<li class="${s === best ? 'top' : ''}"><a href="#${slug(c.id)}">${esc(p.name === p.id ? p.id : p.name + ' · ' + p.id)}</a><span class="bar"><i style="width:${(100 * s / total).toFixed(1)}%"></i></span><span class="n">${s}/${total}</span></li>`;
+    return `<li class="${s === best ? 'best' : ''}"><a href="#${slug(c.id)}">${esc(p.name === p.id ? p.id : p.name + ' · ' + p.id)}</a><span class="bar"><i style="width:${(100 * s / total).toFixed(1)}%"></i></span><span class="n">${s}/${total}</span></li>`;
   }).join('');
 }
 $('fp').addEventListener('click', e => {
