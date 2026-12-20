@@ -319,7 +319,7 @@ body.sheet-open .totop,body.float-off .totop{display:none}
 /* Card for a tapped gene, repeat or GC bar (replaces igv.js's own popup) */
 .feat-in{align-items:stretch;text-align:left}
 .feat-in h2{margin:0;padding:6px 48px 0 0;overflow-wrap:anywhere}
-.feat-in .kv{margin:4px 0 0}
+.feat-in .kv{margin:4px 0 0;grid-template-columns:fit-content(42%) minmax(0,1fr)}
 .feat-in .kv dd{overflow-wrap:anywhere}
 .feat-in hr{width:100%;border:0;border-top:1px solid var(--line);margin:8px 0}
 .feat-in p{margin:4px 0 0}

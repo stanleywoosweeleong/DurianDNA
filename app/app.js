@@ -558,25 +558,45 @@ function seqLabel(chr) {
 const bpLen = n => n < 1000 ? fmt(n) + ' bp' : (n / 1000).toFixed(n < 1e5 ? 1 : 0) + ' kb';
 const where = (chr, s, e, strand) => (chr ? t('f.at', {c: seqLabel(chr), r: `${fmt(s + 1)}–${fmt(e)}`}) : `${fmt(s + 1)}–${fmt(e)}`) + (strand === '+' ? t('f.plus') : strand === '-' ? t('f.minus') : '');
 const kvRow = (k, v) => v ? `<dt>${esc(t(k))}</dt><dd>${esc(v)}</dd>` : '';
-function geneCard(f) {
-  const ty = f.type ? (I18N.keys['gt.' + f.type] ? t('gt.' + f.type) : f.type.replace(/_/g, ' ')) : '';
-  const tx = [f.name !== f.name2 ? f.name : '', f.geneType].filter(Boolean).join(' · ');
-  return `<h2>${esc(f.name2 || f.name || t('b.track.genes'))}</h2><dl class="kv">${kvRow('f.does', f.description || t('f.noDesc'))}${kvRow('f.type', ty)}${kvRow('f.where', where(f.chr, f.start, f.end, f.strand))}${kvRow('f.size', bpLen(f.end - f.start))}${kvRow('f.tx', tx)}</dl>` +
-    (/^\d+$/.test(f.geneName || '') ? `<p>${link(`${NCBI}/gene/${f.geneName}`, t('f.ncbi'))}</p>` : '');
+/* igv.js's popup fields, in the order igv.js gives them, with labels in the app's language;
+   a field the app has no label for keeps igv.js's own name, so nothing is lost. */
+const FIELDS = {name: 'fd.name', name2: 'fd.name2', cdsstartstat: 'fd.cdsStart', cdsendstat: 'fd.cdsEnd', exonframes: 'fd.frames',
+  type: 'f.type', genename: 'fd.geneId', genename2: 'f.tx', genetype: 'fd.txType', description: 'f.does', location: 'f.where',
+  position: 'f.where', 'exon number': 'fd.exon', score: 'fd.score', strand: 'fd.strand', value: 'fd.value'};
+const STATS = {cmpl: 'fd.cmpl', incmpl: 'fd.incmpl', unk: 'fd.unk', none: 'fd.none'};
+const plain = h => { const d = document.createElement('div'); d.innerHTML = String(h ?? ''); return d.textContent.replace(/\u00a0/g, ' ').trim(); };
+function fieldRow(key, raw) {
+  const k = key.toLowerCase().replace(/:$/, '').trim();
+  let v = plain(raw);
+  if (!v) return '';
+  if (k === 'location') {
+    const m = /^([^:\s]+):([\d,]+)-([\d,]+)\s*(?:\(([+-])\))?/.exec(v);
+    if (m) v = t('f.at', {c: seqLabel(m[1]), r: `${m[2]}–${m[3]}`}) + (m[4] === '+' ? t('f.plus') : m[4] === '-' ? t('f.minus') : '');
+  } else if (k === 'cdsstartstat' || k === 'cdsendstat') v = STATS[v] ? t(STATS[v]) : v;
+  else if (k === 'type' && I18N.keys['gt.' + v]) v = t('gt.' + v);
+  else if (k === 'exonframes') v = v.replace(/,$/, '').replace(/,/g, ', ');
+  const label = FIELDS[k] ? esc(t(FIELDS[k])) : esc(key.replace(/:$/, ''));
+  const val = k === 'genename' && /^\d+$/.test(v) ? link(`${NCBI}/gene/${v}`, v) : esc(v);
+  return `<dt>${label}</dt><dd>${val}</dd>`;
+}
+/* igv.js's list: {name, value} rows; '<hr/><hr/>' between features, a single '<hr/>' before the tapped exon's number. One block per feature, at most 4. */
+function popupCard(track, data) {
+  const groups = [[]];
+  for (const d of data || []) {
+    if (typeof d === 'string') { if ((d.match(/<hr/gi) || []).length > 1 && groups.at(-1).length) groups.push([]); } // '<hr/><hr/>' separates features
+    else if (d && d.name) groups.at(-1).push(d);
+  }
+  const blocks = groups.filter(g => g.length);
+  if (!blocks.length) return '';
+  const html = blocks.slice(0, 4).map(g => {
+    const top = g.find(d => /^name2:?$/i.test(d.name) && plain(d.value)) || g.find(d => /^name:?$/i.test(d.name) && plain(d.value));
+    return `<h2>${esc(top ? plain(top.value) : track.name)}</h2><dl class="kv">${g.filter(d => d !== top).map(d => fieldRow(d.name, d.value)).join('')}</dl>`;
+  }).join('<hr>');
+  return html + (blocks.length > 4 ? `<p class="note small">${esc(t('f.more', {n: blocks.length - 4}))}</p>` : '');
 }
 function onTrackClick(track, data, loc, features) {
   let h = '';
-  if (track.type === 'annotation') {
-    const fs = (features || []).map(f => f._f || f);
-    if (!fs.length) return false;
-    if (fs.some(f => f.name2 || f.geneType || f.description)) {
-      const seen = new Set(), genes = fs.filter(f => { const k = f.name2 || f.name; return seen.has(k) ? false : seen.add(k); });
-      h = genes.slice(0, 3).map(geneCard).join('<hr>') + (genes.length > 3 ? `<p class="note small">${esc(t('f.more', {n: genes.length - 3}))}</p>` : '');
-    } else {
-      const f = fs[0];
-      h = `<h2>${esc(track.name)}</h2><dl class="kv">${kvRow('f.name', f.name && f.name !== '.' ? f.name : '')}${kvRow('f.where', where(f.chr, f.start, f.end))}${kvRow('f.size', bpLen(f.end - f.start))}</dl>`;
-    }
-  } else if (track.type === 'wig') {
+  if (track.type === 'wig') {
     const rows = (data || []).filter(d => d && typeof d === 'object');
     const pairs = [];
     rows.forEach((d, i) => { if (/^position/i.test(d.name)) pairs.push([String(d.value), rows[i + 1]?.value]); });
@@ -585,7 +605,8 @@ function onTrackClick(track, data, loc, features) {
     if (!pick || pick[1] == null) return false;
     const [s, e] = pick[0].split('-').map(num), chr = igvBrowser?.referenceFrameList?.[0]?.chr || '';
     h = `<h2>${esc(track.name)}</h2><dl class="kv">${kvRow('f.gcHere', num(pick[1]).toFixed(1) + '%')}${kvRow('f.where', where(chr, s - 1, e || s))}</dl>`;
-  } else return false;
+  } else h = popupCard(track, data);
+  if (!h) return false;
   showFeat(h);
   return false;
 }
