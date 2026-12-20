@@ -552,7 +552,9 @@ async function swReady() {
 function loadIgvLib() {
   if (window.igv) return Promise.resolve();
   return igvLoading ||= new Promise((ok, fail) => {
-    const sc = document.createElement('script'); sc.src = IGV_SRC; sc.onload = ok; sc.onerror = () => fail(new Error('script'));
+    const sc = document.createElement('script'); sc.src = IGV_SRC; sc.onload = ok;
+    /* On failure forget this attempt, so choosing a genome again (say, once back online) tries again. */
+    sc.onerror = () => { sc.remove(); igvLoading = null; fail(new Error('script')); };
     document.head.appendChild(sc);
   });
 }

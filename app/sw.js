@@ -1,18 +1,20 @@
 /* Service worker for the durian app.
    1. Phone caching and offline start for the installed app:
       - core app files are saved when the worker installs;
-      - the app's own files (page, scripts, styles, data) open from the saved copy at once, all from one
-        version, so a slow connection can never mix an old file with a new one;
+      - the app's own files (page, scripts, styles, data) open from the saved copy at once. Each version of
+        them lives in its own cache (durian-app-<time>), written in full and marked complete before it is used,
+        and an open page keeps reading the version it started with, so an old file never meets a new one;
       - when the page asks ("check"), on opening and whenever the installed app comes back to the front,
-        every app file is fetched again past the browser cache. Only when all of them arrive are they saved,
-        together. If any changed, the time is noted and the page is told ("updated"), so it offers Refresh;
+        every app file is fetched again past the browser cache. Only when all of them arrive, and one differs,
+        is a new version written. The time is noted and the page is told ("updated"), so it offers Refresh;
         a page that missed the message sees the noted time on its next check;
       - other files from this site: network first, saved copy as fallback;
       - igv.js (pinned version) and Google font files: saved once, reused;
       - genome data (byte ranges from UCSC or from this site): every piece
         viewed is saved, reused for 30 days, oldest dropped past 60 MB.
    2. Serves genomes/<acc>/genome.2bit as one file, stitched from the chunks
-      genome.2bit.0, .1, ... (GitHub limits single files to 100 MB). */
+      genome.2bit.0, .1, ... (GitHub limits single files to 100 MB). The list of chunks (genome.json)
+      is saved too, so saved DNA still opens offline after the phone has stopped this worker. */
 const SHELL = 'durian-shell-v1', STATIC = 'durian-static-v1', DNA = 'durian-dna-v1';
 const DNA_MAX_BYTES = 60e6, DNA_MAX_AGE = 30 * 864e5, DNA_MAX_PIECE = 4e6;
 const GENOME_HOSTS = ['hgdownload.soe.ucsc.edu'];
@@ -27,11 +29,15 @@ const appUrls = () => APP_FILES.map(f => new URL(f, self.registration.scope).hre
 const STAMP = () => new URL('__update-stamp', self.registration.scope).href;
 self.addEventListener('install', e => {
   self.skipWaiting();
-  e.waitUntil(caches.open(SHELL).then(c => Promise.all(CORE.map(async f => {
-    const url = new URL(f, self.registration.scope).href;
-    if (await c.match(url)) return;                  // keep the saved set; the page's check replaces it as a whole
-    try { const res = await fetch(url, {cache: 'no-cache'}); if (res.ok && res.status === 200) await c.put(url, res); } catch {}
-  }))));
+  e.waitUntil((async () => {
+    const c = await caches.open(SHELL);
+    await Promise.all(CORE.filter(f => !APP_FILES.includes(f)).map(async f => {
+      const url = new URL(f, self.registration.scope).href;
+      if (await c.match(url)) return;
+      try { const res = await fetch(url, {cache: 'no-cache'}); if (res.ok && res.status === 200) await c.put(url, res); } catch {}
+    }));
+    if (!(await appVersions()).done.length) await runCheck().catch(() => {});   // first complete version of the app files
+  })());
 });
 self.addEventListener('activate', e => e.waitUntil((async () => {
   /* Other apps on stanleywoosweeleong.github.io share this cache storage, so only this app's own old caches are removed. */
@@ -53,21 +59,73 @@ self.addEventListener('fetch', e => {
   } else if (u.hostname === 'cdn.jsdelivr.net' || u.hostname === 'fonts.gstatic.com') {
     e.respondWith(savedFirst(STATIC, req, false));
   } else if (u.origin === self.location.origin && (req.mode === 'navigate' || appUrls().includes(u.origin + u.pathname))) {
-    e.respondWith(appFile(req, u));
+    e.respondWith(appFile(e, u));
   } else if (u.origin === self.location.origin) {
     e.respondWith(networkFirst(req));
   }
 });
 
-/* ---------- the app's own files: saved copy first ---------- */
-async function appFile(req, u) {
-  const cache = await caches.open(SHELL);
-  const key = req.mode === 'navigate' ? new URL('./', self.registration.scope).href : u.origin + u.pathname;
-  const saved = await cache.match(key);
+/* ---------- the app's own files: saved copy first, one complete version per page ---------- */
+const APP_PREFIX = 'durian-app-';
+const DONE = () => new URL('__complete', self.registration.scope).href;
+const appTime = name => +name.slice(APP_PREFIX.length) || 0;
+/* All app-file caches, newest first, and those marked complete. */
+async function appVersions() {
+  const names = (await caches.keys()).filter(k => k.startsWith(APP_PREFIX)).sort((x, y) => appTime(y) - appTime(x));
+  const done = [];
+  for (const n of names) if (await (await caches.open(n)).match(DONE())) done.push(n);
+  return {names, done};
+}
+/* The version new pages open with. SHELL holds the files of installs from before versions existed,
+   and of a first visit while the first version is still being written. */
+let active = null;
+async function activeApp() {
+  if (active && (active === SHELL || await caches.has(active))) return active;
+  return (active = (await appVersions()).done[0] || SHELL);
+}
+/* Which version each open page started with, so its later files come from the same one. */
+const pinned = new Map();
+async function appFile(e, u) {
+  const req = e.request, nav = req.mode === 'navigate';
+  let name = nav ? null : pinned.get(e.clientId);
+  if (!name || (name !== SHELL && !(await caches.has(name)))) name = await activeApp();
+  if (nav && e.resultingClientId) {
+    pinned.set(e.resultingClientId, name);
+    if (pinned.size > 20) {
+      const open = new Set((await self.clients.matchAll({includeUncontrolled: true})).map(c => c.id));
+      for (const id of pinned.keys()) if (!open.has(id) && id !== e.resultingClientId) pinned.delete(id);
+    }
+  }
+  const key = nav ? new URL('./', self.registration.scope).href : u.origin + u.pathname;
+  const saved = await (await caches.open(name)).match(key);
   if (saved) return saved;
-  const res = await fetch(req.mode === 'navigate' ? key : req, {cache: 'no-cache'});
-  if (res.ok && res.status === 200) await cache.put(key, res.clone());
+  const res = await fetch(nav ? key : req, {cache: 'no-cache'});
+  if (name === SHELL && res.ok && res.status === 200) await (await caches.open(SHELL)).put(key, res.clone());   // a complete version is never changed
   return res;
+}
+/* Write a full set of app files into a new cache, mark it complete, then make it the one new pages use.
+   If any write fails the half-written cache is dropped and the previous version stays in use. */
+async function stageVersion(files) {
+  const name = APP_PREFIX + Date.now();
+  try {
+    const c = await caches.open(name);
+    for (const f of files) await c.put(f.url, f.res);
+    await c.put(DONE(), new Response('1'));
+  } catch (err) {
+    await caches.delete(name).catch(() => {});
+    throw err;
+  }
+  active = name;
+  /* Keep this version and the one before it (pages opened on it still read it); drop older ones, and
+     half-written ones left by an interrupted update more than ten minutes ago. */
+  const {names, done} = await appVersions();
+  const keep = new Set([name, ...done.filter(n => n !== name).slice(0, 1)]);
+  for (const n of names) {
+    if (keep.has(n)) continue;
+    if (!done.includes(n) && Date.now() - appTime(n) < 6e5) continue;
+    await caches.delete(n);
+  }
+  return name;
 }
 
 /* ---------- other files from this site: network first, saved copy as fallback ---------- */
@@ -181,12 +239,26 @@ self.addEventListener('message', e => {
 });
 
 /* ---------- Monthong: one virtual 2bit file from several chunks ---------- */
+/* The chunk list is kept in memory, and saved in SHELL: this worker's own fetches do not pass through
+   its fetch handler, so without the saved copy a worker restarted offline could not read saved DNA. */
 const manifests = {};
-async function joined(base, range) {
-  const m = await (manifests[base] ||= fetch(base + 'genome.json').then(r => {
+async function manifest(base) {
+  const url = base + 'genome.json', cache = await caches.open(SHELL);
+  const fromNet = async () => {
+    const r = await fetch(url, {cache: 'no-cache'});
     if (!r.ok) throw new Error('manifest ' + r.status);
-    return r.json();
-  }).catch(err => { delete manifests[base]; throw err; }));
+    const m = await r.clone().json();
+    if (!(m.size > 0 && m.chunk > 0)) throw new Error('manifest');
+    await cache.put(url, r);
+    return m;
+  };
+  const saved = await cache.match(url);
+  if (!saved) return fromNet();
+  fromNet().catch(() => {});                         // refresh quietly for next time
+  return saved.json();
+}
+async function joined(base, range) {
+  const m = await (manifests[base] ||= manifest(base).catch(err => { delete manifests[base]; throw err; }));
   const r = /bytes=(\d+)-(\d*)/.exec(range || '');
   const start = r ? +r[1] : 0;
   const end = r && r[2] ? Math.min(+r[2], m.size - 1) : m.size - 1;
@@ -215,8 +287,10 @@ function sameBytes(a, b) {
   return true;
 }
 let checking = null;
+const runCheck = () => checking ||= check().finally(() => { checking = null; });
 async function check() {
   const cache = await caches.open(SHELL), urls = appUrls();
+  const current = await activeApp(), saved = await caches.open(current);
   let fresh;
   try {
     fresh = await Promise.all(urls.map(async url => {
@@ -228,12 +302,13 @@ async function check() {
   if (fresh) {
     let changed = false;
     for (const f of fresh) {
-      const old = await cache.match(f.url);
-      if (!old || !sameBytes(await old.arrayBuffer(), f.buf)) changed = true;
+      const old = await saved.match(f.url);
+      if (old ? !sameBytes(await old.arrayBuffer(), f.buf) : current !== SHELL) changed = true;   // a first visit is not an update
     }
-    if (changed) {
-      await Promise.all(fresh.map(f => cache.put(f.url, f.res)));
-      await cache.put(STAMP(), new Response(String(Date.now())));
+    /* Also write a first version for installs that still read the older single cache. */
+    if (changed || current === SHELL) {
+      try { await stageVersion(fresh); } catch { changed = false; }   // a failed write keeps the version in use
+      if (changed) await cache.put(STAMP(), new Response(String(Date.now()))).catch(() => {});
     }
   }
   const s = await cache.match(STAMP());
@@ -242,7 +317,7 @@ async function check() {
 self.addEventListener('message', e => {
   if (e.data !== 'check') return;
   e.waitUntil((async () => {
-    const at = await (checking ||= check().finally(() => { checking = null; }));
+    const at = await runCheck();
     if (!at) return;
     const wins = await self.clients.matchAll({type: 'window'});
     if (e.source && !wins.some(w => w.id === e.source.id)) wins.push(e.source);
