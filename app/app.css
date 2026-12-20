@@ -356,7 +356,7 @@ body.sheet-open .totop,body.card-open .totop,body.float-off .totop{display:none}
   .hero-h{font-size:1.3rem;margin-bottom:.3em}
   .lede{font-size:1rem;margin-bottom:10px}
   .figs{grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 12px}
-  .figs div{flex-direction:row;flex-wrap:wrap;justify-content:flex-start;align-items:baseline;gap:0 6px}
+  .figs div{flex-direction:row;flex-wrap:wrap;justify-content:flex-start;align-content:flex-start;align-items:baseline;gap:0 6px}
   .figs dd{order:-1;flex:none}   /* number first, and it never shrinks under its label */
   .figs dt{flex:0 1 auto;max-width:100%;overflow-wrap:anywhere}   /* label sits beside the number when it fits whole, otherwise on its own line under it */
   .figs dd{font-size:1.15rem}
