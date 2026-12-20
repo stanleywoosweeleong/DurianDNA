@@ -51,7 +51,7 @@ code{overflow-wrap:anywhere;font-size:.92em}
 
 .tools{display:flex;flex-wrap:wrap;gap:12px;margin-bottom:12px}
 .search{flex:1 1 320px}
-input,select,button{font:inherit;font-size:1rem;color:var(--ink);background:var(--bg);border:2px solid var(--line);border-radius:8px;min-height:44px;padding:8px 12px}
+input,select,button,textarea{font:inherit;font-size:max(16px,1rem);color:var(--ink);background:var(--bg);border:2px solid var(--line);border-radius:8px;min-height:44px;padding:8px 12px}
 input[type=search]{width:100%}
 button{cursor:pointer;background:var(--card);font-weight:600}
 @media(hover:hover){button:hover{border-color:var(--husk)}}
@@ -88,6 +88,11 @@ button{cursor:pointer;background:var(--card);font-weight:600}
 .alle b{font:800 1.125rem Archivo,sans-serif}
 .warn{border-left:4px solid var(--acc);padding:8px 14px;background:var(--card);max-width:70ch}
 .copyrow{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:8px 0}
+/* iPhones zoom the page in when a field under 16px gets focus, and don't zoom back: keep every field at 16px or more. */
+.copybox{display:block;width:100%;max-width:100%;font-size:max(16px,1rem);font-family:ui-monospace,Menlo,monospace}
+.res{margin:12px 0;border:2px solid var(--line);border-radius:10px;background:var(--card);padding:0 12px}
+.res summary{cursor:pointer;min-height:48px;display:flex;align-items:center;font-weight:700;padding:8px 0}
+.res[open]{padding-bottom:12px}
 
 table{border-collapse:collapse;width:100%;font-size:0.9375rem}
 th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}

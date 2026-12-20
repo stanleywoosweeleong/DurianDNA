@@ -164,8 +164,11 @@ function renderClone(c) {
   }
   if (samples.length) {
     h += `<h3>${esc(t('h.samples'))}</h3>`;
+    /* Copying run numbers for download tools is for researchers; farmers don't need it, so it stays folded. */
+    if (runs.length || exps.length) h += `<details class="res"><summary>${esc(t('d.forResearch'))}</summary>`;
     if (runs.length) h += `<div class="copyrow"><button type="button" data-copy="runtext">${esc(t('d.copyRuns', {n: runs.length}))}</button><span class="sub">${th('d.copyRunsHint.h')}</span></div><textarea id="runtext" class="sr" readonly>${esc(runs.join('\n'))}</textarea>`;
     if (exps.length) h += `<div class="copyrow"><button type="button" data-copy="exptext">${esc(t('d.copyExps', {n: exps.length}))}</button><span class="sub">${esc(t('d.copyExpsHint'))}</span></div><textarea id="exptext" class="sr" readonly>${esc(exps.join('\n'))}</textarea>`;
+    if (runs.length || exps.length) h += `</details>`;
     h += `<div class="scroll"><table class="stack"><thead><tr><th>${esc(t('th.sample'))}</th><th>${esc(t('th.nameGiven'))}</th><th>${esc(t('th.tissue'))}</th><th>${esc(t('th.location'))}</th><th>${esc(t('th.data'))}</th><th>${esc(t('th.runs'))}</th><th class="n">${esc(t('th.sequence'))}</th><th>${esc(t('th.submitter'))}</th></tr></thead><tbody>${
       samples.map(s => `<tr><td>${link(sampleLink(s), s.acc)}<br><span class="sub">${esc(s.src)}${s.src === 'NCBI' && s.ngdc ? ` · ${esc(t('d.alsoIn'))} ` + link(ngdcSample(s.ngdc), s.ngdc) : ''}</span></td><td>${esc(s.raw)}${s.note ? `<br><span class="sub">${esc(s.note)}</span>` : ''}</td><td>${esc(s.tissue)}</td><td>${esc(s.geo)}</td><td>${esc(s.strategy.join(', ') || '—')}</td><td>${s.runs.length ? runLinks(s.runs) : s.exps.length ? expLinks(s.exps) : '—'}</td><td class="n">${s.bases ? esc(gb(s.bases)) : s.exps.length ? `<span class="sub">${esc(t('d.notListed'))}</span>` : '—'}</td><td>${esc(s.owner)}</td></tr>`).join('')
     }</tbody></table></div>`;
@@ -174,9 +177,9 @@ function renderClone(c) {
   }
   v.innerHTML = h;
   for (const btn of v.querySelectorAll('[data-copy]')) btn.addEventListener('click', async () => {
-    const t = $(btn.dataset.copy), msg = btn.nextElementSibling;
-    try { await navigator.clipboard.writeText(t.value); msg.textContent = t('d.copied'); }
-    catch { t.className = ''; t.style.width = '100%'; t.rows = 6; t.select(); msg.textContent = t('d.copyBelow'); }
+    const box = $(btn.dataset.copy), msg = btn.nextElementSibling;   // not named t: t() is the translator
+    try { await navigator.clipboard.writeText(box.value); msg.textContent = t('d.copied'); }
+    catch { box.className = 'copybox'; box.rows = 6; box.select(); msg.textContent = t('d.copyBelow'); }
   });
   const ld = v.querySelector('[data-load]');
   if (ld) ld.addEventListener('click', () => { state.preset = ld.dataset.load; loadPreset(); });
@@ -583,7 +586,7 @@ function fieldRow(key, raw) {
   else if (k === 'type' && I18N.keys['gt.' + v]) v = t('gt.' + v);
   else if (k === 'exonframes') v = v.replace(/,$/, '').replace(/,/g, ', ');
   const label = FIELDS[k] ? esc(t(FIELDS[k])) : esc(key.replace(/^_+/, '').replace(/:$/, ''));
-  const val = k === 'genename' && /^\d+$/.test(v) ? link(`${NCBI}/gene/${v}`, v) : esc(v);
+  const val = esc(v);   // the gene ID stays plain text; NCBI's record is read into the card below
   return `<dt>${label}</dt><dd>${val}</dd>`;
 }
 /* igv.js's list: {name, value} rows; '<hr/><hr/>' between features, a single '<hr/>' before the tapped exon's number.

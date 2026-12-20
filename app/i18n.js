@@ -128,6 +128,7 @@ const S = {
   'd.clonalSame': ['Trees sold as {name} at several nurseries had identical profiles.', '多个苗圃以 {name} 名义出售的树图谱完全相同。', 'Pokok yang dijual sebagai {name} di beberapa tapak semaian mempunyai profil yang sama.'],
   'd.compareFp': ['Compare this fingerprint against all clones', '将此指纹与所有品系比较', 'Bandingkan cap jari ini dengan semua klon'],
   'h.samples': ['Samples and sequencing runs', '样本与测序运行', 'Sampel dan larian penjujukan'],
+  'd.forResearch': ['For researchers: download the raw sequencing reads', '给研究人员：下载原始测序数据', 'Untuk penyelidik: muat turun bacaan penjujukan mentah'],
   'd.copyRuns': ['Copy {n} NCBI/ENA run accession||Copy {n} NCBI/ENA run accessions', '复制 {n} 个 NCBI/ENA 测序运行登录号', 'Salin {n} nombor aksesi larian NCBI/ENA'],
   'd.copyRunsHint.h': ['For download with SRA Toolkit: <code>prefetch</code> then <code>fasterq-dump</code>.', '使用 SRA Toolkit 下载：先 <code>prefetch</code>，再 <code>fasterq-dump</code>。', 'Untuk muat turun dengan SRA Toolkit: <code>prefetch</code> kemudian <code>fasterq-dump</code>.'],
   'd.copyExps': ['Copy {n} NGDC experiment accession||Copy {n} NGDC experiment accessions', '复制 {n} 个 NGDC 实验登录号', 'Salin {n} nombor aksesi eksperimen NGDC'],
