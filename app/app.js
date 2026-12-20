@@ -23,6 +23,76 @@ const sampleLink = s => s.src === 'NGDC' ? ngdcSample(s.acc) : sampleUrl(s.acc);
 const sampleBy = Object.fromEntries(D.samples.map(s => [s.acc, s]));
 const asmBy = Object.fromEntries(D.assemblies.map(a => [a.acc, a]));
 const fpBy = Object.fromEntries(D.ssr.profiles.map(p => [p.id, p]));
+/* ---------- in-app detail cards ----------
+   Sample, run, assembly and project numbers open a card with what this app already holds about them
+   (from the database snapshot), so most taps stay in the app. Each card keeps one small link to the
+   archive's own page for anyone who needs more; big downloads stay in the researchers' section. */
+const sampleByNgdc = Object.fromEntries(D.samples.filter(s => s.ngdc).map(s => [s.ngdc, s]));
+const runOwner = {};
+D.samples.forEach(s => { s.runs.forEach(r => { runOwner[r] = s; }); s.exps.forEach(x => { runOwner[x[0]] = s; }); });
+const projBy = Object.fromEntries(D.projects.map(p => [p.acc, p]));
+const findSample = a => sampleBy[a] || sampleByNgdc[a];
+/* A number that opens its card; the outside address stays as href, used only if the card can't be built. */
+const cardLink = (kind, id, href) => `<a href="${esc(href)}" target="_blank" rel="noopener" data-card="${kind}:${esc(id)}">${esc(id)}</a>`;
+const cloneA = id => { const c = cloneById[id]; return c && c.kind !== 'unspecified' ? `<a href="#${slug(c.id)}">${esc(c.name)}</a>` : ''; };
+const cRow = (k, html) => html ? `<dt>${esc(t(k))}</dt><dd>${html}</dd>` : '';
+/* Archives fill empty fields with phrases like "missing: ..." or "not collected"; those say nothing, so they are left out. */
+const realVal = v => v && !/^\s*(missing|not (collected|provided|applicable|available)|unknown|n\/?a|none)\b/i.test(v) ? v : '';
+const cTxt = (k, v) => cRow(k, realVal(v) ? esc(v) : '');
+const cardFoot = (href, db) => `<p class="note small">${esc(t('c.snapshot', {d: D.generated}))}</p>` +
+  (href ? `<p class="note small">${link(href, t('c.open', {db}))}</p>` : '');
+function sampleCard(s, mark) {
+  const list = (ids, url) => ids.map(x => x === mark ? `<b>${esc(x)}</b>` : esc(x)).join(', ');
+  const runs = s.runs.length ? list(s.runs) : s.exps.length ? list(s.exps.map(x => x[0])) : '';
+  return `<h2>${esc(t('c.sample'))} ${esc(s.acc)}</h2><dl class="kv">` +
+    cRow('th.clone', cloneA(s.clone)) + cTxt('th.nameGiven', s.raw) + cTxt('c.title', s.title !== s.raw ? s.title : '') +
+    cTxt('th.tissue', s.tissue) + cTxt('th.location', s.geo) + cTxt('n.organism', s.organism) +
+    cTxt('th.data', s.strategy.join(', ')) + cTxt('c.platform', (s.platform || []).join(', ')) +
+    cRow('th.runs', runs) + cTxt('th.sequence', s.bases ? gb(s.bases) : '') +
+    cTxt('th.submitter', s.owner) + cTxt('th.released', s.date) +
+    cRow('c.projects', s.projects.map(p => projBy[p] ? cardLink('p', p, anyProjUrl(p)) : esc(p)).join(', ')) +
+    cRow('c.sameIn', s.src === 'NCBI' && s.ngdc ? esc(s.ngdc) + ' (NGDC)' : '') +
+    `</dl>` + cardFoot(sampleLink(s), s.src === 'NGDC' ? 'NGDC' : s.acc.startsWith('SAMN') ? 'NCBI' : 'EBI');
+}
+function asmCard(a) {
+  const q = a.seqs;
+  return `<h2>${esc(t('c.assembly'))} ${esc(a.acc)}</h2><dl class="kv">` +
+    cRow('th.clone', cloneA(a.clone) || esc(a.organism)) + cTxt('f.name', a.name) + cTxt('th.level', level(a.level)) +
+    cTxt('th.length', a.length ? mb(a.length) : '') + cTxt('th.n50', a.scaffoldN50 ? mb(a.scaffoldN50) : '') +
+    cTxt('th.contigN50', a.contigN50 ? (a.contigN50 >= 1e6 ? mb(a.contigN50) : fmt(a.contigN50) + ' bp') : '') +
+    cTxt('c.pieces', q ? (isChromLevel(a) ? t('c.chromN', {n: q.chromosomes}) : fmt(q.total)) : '') +
+    cTxt('c.tech', a.tech) + cTxt('th.submitter', a.submitter) + cTxt('th.released', a.date) +
+    cRow('c.sample', a.biosample ? (findSample(a.biosample) ? cardLink('s', a.biosample, sampleLink(findSample(a.biosample))) : esc(a.biosample)) : '') +
+    cRow('th.project', a.project ? (projBy[a.project] ? cardLink('p', a.project, anyProjUrl(a.project)) : esc(a.project)) : '') +
+    cTxt('c.refseq', a.refseq ? t('c.yes') : '') + `</dl>` +
+    (browsable(a) ? `<p><a class="btnlink" href="#browser" data-browse="${esc(a.acc)}">${esc(t('btn.browseHere'))}</a></p>` : '') +
+    cardFoot(asmLink(a), a.src);
+}
+function projCard(p) {
+  const s = projSamples[p.acc] || projSamples[p.mirror] || [];
+  const cl = [...new Set(s.map(x => x.clone))].map(cloneA).filter(Boolean);
+  return `<h2>${esc(t('th.project'))} ${esc(p.acc)}</h2><dl class="kv">` +
+    cTxt('th.title', p.title) + cTxt('c.desc', p.desc && p.desc !== p.title ? p.desc : '') + cTxt('th.submitter', /^Durio\b/.test(p.org || '') ? '' : p.org) +
+    cTxt('th.released', p.date) + cTxt('th.archive', p.src) +
+    cRow('c.sameIn', p.mirror ? esc(p.mirror) : p.mirrorOf ? esc(p.mirrorOf) : '') +
+    cTxt('th.samples', s.length ? String(s.length) : '') + cRow('th.clones', cl.slice(0, 20).join(', ') + (cl.length > 20 ? ' ' + esc(t('more', {n: cl.length - 20})) : '')) +
+    cTxt('c.gsa', (p.cras || []).join(', ')) + `</dl>` + cardFoot(anyProjUrl(p.acc), p.src);
+}
+function cardFor(kind, id) {
+  if (kind === 's') { const s = findSample(id); return s && sampleCard(s); }
+  if (kind === 'r') { const s = runOwner[id]; return s && sampleCard(s, id); }
+  if (kind === 'a') { const a = asmBy[id]; return a && asmCard(a); }
+  if (kind === 'p') { const p = projBy[id]; return p && projCard(p); }
+  return '';
+}
+document.addEventListener('click', e => {
+  const a = e.target.closest('a[data-card]');
+  if (!a || e.ctrlKey || e.metaKey || e.shiftKey) return;
+  const [kind, ...rest] = a.dataset.card.split(':'), h = cardFor(kind, rest.join(':'));
+  if (!h) return;                                    // nothing held for it: the link opens the archive as before
+  e.preventDefault();
+  showFeat(h);
+});
 const cloneBySlug = Object.fromEntries(D.clones.map(c => [slug(c.id), c]));
 const cloneById = Object.fromEntries(D.clones.map(c => [c.id, c]));
 const maxBases = Math.max(...D.clones.filter(c => c.kind !== 'unspecified').map(c => c.bases));
@@ -113,11 +183,11 @@ function alleleGrid(p) {
   return `<div class="alle">${D.ssr.loci.map((l, i) => `<div><span>${l}</span><b>${p.alleles[i][0]}/${p.alleles[i][1]}</b></div>`).join('')}</div>`;
 }
 function expLinks(exps) {
-  const shown = exps.slice(0, 3).map(([x, cra]) => link(expUrl(x, cra), x)).join('');
+  const shown = exps.slice(0, 3).map(([x, cra]) => cardLink('r', x, expUrl(x, cra))).join('');
   return `<span class="runs">${shown}${exps.length > 3 ? `<span class="sub">${esc(t('more', {n: exps.length - 3}))}</span>` : ''}</span>`;
 }
 function runLinks(runs) {
-  const shown = runs.slice(0, 4).map(r => link(runUrl(r), r)).join('');
+  const shown = runs.slice(0, 4).map(r => cardLink('r', r, runUrl(r))).join('');
   return `<span class="runs">${shown}${runs.length > 4 ? `<span class="sub">${esc(t('more', {n: runs.length - 4}))}</span>` : ''}</span>`;
 }
 function renderClone(c) {
@@ -147,7 +217,7 @@ function renderClone(c) {
   if (c.kind === 'unspecified') h += `<p class="warn">${esc(t('d.unspec'))}</p>`;
   if (asms.length) {
     h += `<h3>${esc(t('h.asm'))}</h3><div class="scroll"><table class="stack"><thead><tr><th>${esc(t('th.assembly'))}</th><th>${esc(t('th.level'))}</th><th class="n">${esc(t('th.length'))}</th><th class="n">${esc(t('th.n50'))}</th><th>${esc(t('th.submitter'))}</th><th>${esc(t('th.released'))}</th><th>${esc(t('th.download'))}</th></tr></thead><tbody>${
-      asms.map(a => `<tr><td>${link(asmLink(a), a.acc)}<br><span class="sub">${esc(a.name)} · ${esc(a.src)}</span></td><td>${esc(level(a.level))}</td><td class="n">${a.length ? mb(a.length) : ''}</td><td class="n">${a.scaffoldN50 ? mb(a.scaffoldN50) : '—'}</td><td>${esc(a.submitter)}</td><td>${esc(a.date)}</td><td>${viewBtn(a)}<br>${a.ftp ? (a.src === 'NGDC' ? link(a.ftp, t('dl.genomeFasta')) : link(a.ftp + '/', t('dl.fastaAnn'))) : ''}</td></tr>`).join('')
+      asms.map(a => `<tr><td>${cardLink('a', a.acc, asmLink(a))}<br><span class="sub">${esc(a.name)} · ${esc(a.src)}</span></td><td>${esc(level(a.level))}</td><td class="n">${a.length ? mb(a.length) : ''}</td><td class="n">${a.scaffoldN50 ? mb(a.scaffoldN50) : '—'}</td><td>${esc(a.submitter)}</td><td>${esc(a.date)}</td><td>${viewBtn(a)}<br>${a.ftp ? (a.src === 'NGDC' ? link(a.ftp, t('dl.genomeFasta')) : link(a.ftp + '/', t('dl.fastaAnn'))) : ''}</td></tr>`).join('')
     }</tbody></table></div>`;
     const ka = asms.filter(a => a.seqs).sort((x, y) => isChromLevel(y) - isChromLevel(x) || y.refseq - x.refseq)[0];
     if (ka) h += `<h3>${esc(t(isChromLevel(ka) ? 'h.chroms' : 'h.pieces'))}</h3><p class="note small">${esc(isChromLevel(ka)
@@ -170,10 +240,10 @@ function renderClone(c) {
     if (exps.length) h += `<div class="copyrow"><button type="button" data-copy="exptext">${esc(t('d.copyExps', {n: exps.length}))}</button><span class="sub">${esc(t('d.copyExpsHint'))}</span></div><textarea id="exptext" class="sr" readonly>${esc(exps.join('\n'))}</textarea>`;
     if (runs.length || exps.length) h += `</details>`;
     h += `<div class="scroll"><table class="stack"><thead><tr><th>${esc(t('th.sample'))}</th><th>${esc(t('th.nameGiven'))}</th><th>${esc(t('th.tissue'))}</th><th>${esc(t('th.location'))}</th><th>${esc(t('th.data'))}</th><th>${esc(t('th.runs'))}</th><th class="n">${esc(t('th.sequence'))}</th><th>${esc(t('th.submitter'))}</th></tr></thead><tbody>${
-      samples.map(s => `<tr><td>${link(sampleLink(s), s.acc)}<br><span class="sub">${esc(s.src)}${s.src === 'NCBI' && s.ngdc ? ` · ${esc(t('d.alsoIn'))} ` + link(ngdcSample(s.ngdc), s.ngdc) : ''}</span></td><td>${esc(s.raw)}${s.note ? `<br><span class="sub">${esc(s.note)}</span>` : ''}</td><td>${esc(s.tissue)}</td><td>${esc(s.geo)}</td><td>${esc(s.strategy.join(', ') || '—')}</td><td>${s.runs.length ? runLinks(s.runs) : s.exps.length ? expLinks(s.exps) : '—'}</td><td class="n">${s.bases ? esc(gb(s.bases)) : s.exps.length ? `<span class="sub">${esc(t('d.notListed'))}</span>` : '—'}</td><td>${esc(s.owner)}</td></tr>`).join('')
+      samples.map(s => `<tr><td>${cardLink('s', s.acc, sampleLink(s))}<br><span class="sub">${esc(s.src)}${s.src === 'NCBI' && s.ngdc ? ` · ${esc(t('d.alsoIn'))} ` + esc(s.ngdc) : ''}</span></td><td>${esc(s.raw)}${s.note ? `<br><span class="sub">${esc(s.note)}</span>` : ''}</td><td>${esc(realVal(s.tissue) || '—')}</td><td>${esc(realVal(s.geo) || '—')}</td><td>${esc(s.strategy.join(', ') || '—')}</td><td>${s.runs.length ? runLinks(s.runs) : s.exps.length ? expLinks(s.exps) : '—'}</td><td class="n">${s.bases ? esc(gb(s.bases)) : s.exps.length ? `<span class="sub">${esc(t('d.notListed'))}</span>` : '—'}</td><td>${esc(s.owner)}</td></tr>`).join('')
     }</tbody></table></div>`;
     const projs = [...new Set(samples.flatMap(s => s.projects))];
-    if (projs.length) h += `<p class="small">${esc(t('d.projects'))} ${projs.map(pr => link(anyProjUrl(pr), pr)).join(', ')}</p>`;
+    if (projs.length) h += `<p class="small">${esc(t('d.projects'))} ${projs.map(pr => projBy[pr] ? cardLink('p', pr, anyProjUrl(pr)) : link(anyProjUrl(pr), pr)).join(', ')}</p>`;
   }
   v.innerHTML = h;
   for (const btn of v.querySelectorAll('[data-copy]')) btn.addEventListener('click', async () => {
@@ -269,7 +339,7 @@ $('gbars').innerHTML = `<div class="legend"><span><i></i>${esc(t('lg.length'))}<
   `<div class="row"><div><b><a href="#${slug(a.clone)}">${esc(asmLabel(a))}</a></b><small>${esc(a.acc)} · ${esc(a.src)} · ${esc(level(a.level))} · ${esc(a.date.slice(0, 4))}</small></div>
    <div class="bars"><div><i style="width:calc(${(75 * a.length / maxLen).toFixed(1)}% )"></i>${esc(mb(a.length))}</div><div class="s">${a.scaffoldN50 ? `<i style="width:${Math.max(0.5, 75 * a.scaffoldN50 / maxN50).toFixed(1)}%"></i>${esc(mb(a.scaffoldN50))}` : `<span class="sub">${esc(t('g.n50none'))}</span>`}</div></div></div>`).join('');
 $('gtab').innerHTML = `<thead><tr><th>${esc(t('th.clone'))}</th><th>${esc(t('th.assembly'))}</th><th>${esc(t('th.level'))}</th><th>${esc(t('th.submitter'))}</th><th class="n">${esc(t('th.contigN50'))}</th><th>${esc(t('th.archive'))}</th><th>${esc(t('th.viewDl'))}</th></tr></thead><tbody>${D.assemblies.map(a =>
-  `<tr><td><a href="#${slug(a.clone)}">${esc(asmLabel(a))}</a></td><td>${link(asmLink(a), a.acc)}${a.refseq ? ' <span class="tag g">RefSeq</span>' : ''}</td><td>${esc(level(a.level))}</td><td>${esc(a.submitter)}</td><td class="n">${a.contigN50 ? esc(a.contigN50 >= 1e6 ? mb(a.contigN50) : fmt(a.contigN50) + ' bp') : '—'}</td><td>${esc(a.src)}</td><td>${viewBtn(a)} ${a.ftp ? link(a.src === 'NGDC' ? a.ftp : a.ftp + '/', t('g.files')) : ''}</td></tr>`).join('')}</tbody>`;
+  `<tr><td><a href="#${slug(a.clone)}">${esc(asmLabel(a))}</a></td><td>${cardLink('a', a.acc, asmLink(a))}${a.refseq ? ' <span class="tag g">RefSeq</span>' : ''}</td><td>${esc(level(a.level))}</td><td>${esc(a.submitter)}</td><td class="n">${a.contigN50 ? esc(a.contigN50 >= 1e6 ? mb(a.contigN50) : fmt(a.contigN50) + ' bp') : '—'}</td><td>${esc(a.src)}</td><td>${viewBtn(a)} ${a.ftp ? link(a.src === 'NGDC' ? a.ftp : a.ftp + '/', t('g.files')) : ''}</td></tr>`).join('')}</tbody>`;
 }
 
 /* ---------- chromosomes ---------- */
@@ -280,10 +350,10 @@ const asmName = a => {
   const n = asmLabel(a);
   return seqAsms.filter(b => asmLabel(b) === n).length > 1 ? `${n} (${a.acc})` : n;
 };
-function viewBtn(a) {
-  return (browsable(a) ? `<a class="btnlink" href="#browser" data-browse="${esc(a.acc)}">${esc(t('btn.browseHere'))}</a>` : '') + (a.viewer
-    ? `<a class="btnlink" href="${esc(a.viewer)}" target="_blank" rel="noopener">${esc(t('btn.viewer'))}</a>`
-    : `<a class="btnlink" href="${esc(asmLink(a))}" target="_blank" rel="noopener">${esc(t('btn.asmPage'))}</a>`);
+function viewBtn(a) {   // details open in the app; NCBI's viewer only where this app can't show the DNA itself
+  return (browsable(a) ? `<a class="btnlink" href="#browser" data-browse="${esc(a.acc)}">${esc(t('btn.browseHere'))}</a>`
+    : a.viewer ? `<a class="btnlink" href="${esc(a.viewer)}" target="_blank" rel="noopener">${esc(t('btn.viewer'))}</a>` : '') +
+    `<a class="btnlink" href="${esc(asmLink(a))}" target="_blank" rel="noopener" data-card="a:${esc(a.acc)}">${esc(t('btn.asmDetails'))}</a>`;
 }
 function karyo(a, H = 220, n = 28) {
   const q = a.seqs, chrom = isChromLevel(a);
@@ -774,7 +844,7 @@ function renderProjects() {
   $('ptab').innerHTML = `<thead><tr><th>${esc(t('th.project'))}</th><th>${esc(t('th.title'))}</th><th>${esc(t('th.archive'))}</th><th class="n">${esc(t('th.samples'))}</th><th>${esc(t('th.clones'))}</th></tr></thead><tbody>${rows.map(({p, s}) => {
     const cl = [...new Set(s.map(x => x.clone))].map(id => cloneById[id]).filter(c => c && c.kind !== 'unspecified');
     const arch = p.src === 'NGDC' ? (p.mirror ? t('p.ngdcMirror', {x: p.mirror}) : 'NGDC') : p.mirrorOf ? t('p.ncbiMirror', {x: p.mirrorOf}) : 'NCBI';
-    return `<tr><td>${link(anyProjUrl(p.acc), p.acc)}</td><td>${esc(p.title)}${p.cras?.length ? `<br><span class="sub">GSA: ${p.cras.map(c => link(`${NGDC}/gsa/browse/${c}`, c)).join(', ')}</span>` : ''}</td><td>${esc(arch)}</td><td class="n">${s.length || ''}</td><td>${cl.slice(0, 8).map(c => `<a href="#${slug(c.id)}">${esc(c.name)}</a>`).join(', ')}${cl.length > 8 ? ` +${cl.length - 8}` : ''}</td></tr>`;
+    return `<tr><td>${cardLink('p', p.acc, anyProjUrl(p.acc))}</td><td>${esc(p.title)}${p.cras?.length ? `<br><span class="sub">GSA: ${esc(p.cras.join(', '))}</span>` : ''}</td><td>${esc(arch)}</td><td class="n">${s.length || ''}</td><td>${cl.slice(0, 8).map(c => `<a href="#${slug(c.id)}">${esc(c.name)}</a>`).join(', ')}${cl.length > 8 ? ` +${cl.length - 8}` : ''}</td></tr>`;
   }).join('')}</tbody>`;
 }
 $('pq').addEventListener('input', renderProjects);
