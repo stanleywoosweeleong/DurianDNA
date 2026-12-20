@@ -604,10 +604,10 @@ function popupCard(track, data) {
     const tKey = gs[0].some(d => fkey(d.name) === 'name2' && plain(d.value)) ? 'name2' : 'name';
     if (gs.length === 1) return `<h2>${esc(title)}</h2><dl class="kv">${rows(gs[0], title === track.name ? [] : [tKey])}</dl>`;
     const shared = SHARED.filter(k => gs.every(g => val(g, k) === val(gs[0], k)) && val(gs[0], k));
-    const head = gs[0].filter(d => shared.includes(fkey(d.name)));
+    const head = gs[0].filter(d => shared.includes(fkey(d.name))).sort((a, b) => SHARED.indexOf(fkey(a.name)) - SHARED.indexOf(fkey(b.name)));
     return `<h2>${esc(title)}</h2><dl class="kv">${head.map(d => fieldRow(d.name, d.value)).join('')}</dl>` +
       `<p class="note small">${esc(t('f.txCount', {n: gs.length}))}</p>` +
-      gs.map(g => `<h3>${esc(val(g, 'name') || title)}</h3><dl class="kv">${rows(g, ['name', 'name2', ...shared])}</dl>`).join('');
+      gs.map(g => `<h3>${esc(val(g, 'name') || title)}</h3><dl class="kv">${rows(g, ['name', 'name2', ...shared, ...(val(g, 'genename2') === val(g, 'name') ? ['genename2'] : [])])}</dl>`).join('');
   }).join('<hr>') + (genes.length > 4 ? `<p class="note small">${esc(t('f.more', {n: genes.length - 4}))}</p>` : '');
 }
 function onTrackClick(track, data, loc, features) {
