@@ -103,10 +103,10 @@
     <section id="v-match" class="view" hidden>
       <h2 data-i="match.h">Match an SSR fingerprint</h2>
       <p class="note" data-i="match.note">Enter the two allele sizes (bp) your sample shows at each of the seven DZ loci used by Siew et al. (2018). Clones are ranked by how many alleles they share with yours. Leave a locus blank if you didn't score it. Five of the seven loci carry most of the signal: DZ05 and DZ07 are the same in every clone.</p>
-      <details class="presets" id="presetbox">
-        <summary><span data-i="match.load">Load a clone's profile</span><span class="pcur" id="pcur"></span></summary>
-        <div class="pgrid" id="preset" role="group" data-ia="aria-label:match.load"></div>
-      </details>
+      <div class="presets" id="presetbox">
+        <button type="button" class="psum" id="ptoggle" aria-expanded="false" aria-controls="preset"><span data-i="match.load">Load a clone's profile</span><span class="pcur" id="pcur"></span></button>
+        <div class="pgrid" id="preset" role="group" data-ia="aria-label:match.load" hidden></div>
+      </div>
       <p class="fpbar"><button type="button" id="clear" data-i="match.clear">Clear</button></p>
       <div id="fp" class="fp"></div>
       <p class="note small" id="fpnote"></p>

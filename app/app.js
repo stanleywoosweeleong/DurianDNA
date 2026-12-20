@@ -317,10 +317,15 @@ $('fp').addEventListener('click', e => {
   fpSel[b.dataset.i2][b.dataset.j] = b.dataset.v;
   state.preset = ''; showPreset(); showFp(); runMatch();
 });
+function setPresetOpen(open) {
+  $('preset').hidden = !open;
+  $('ptoggle').setAttribute('aria-expanded', open ? 'true' : 'false');
+}
+$('ptoggle').addEventListener('click', () => setPresetOpen($('preset').hidden));
 $('preset').addEventListener('click', e => {
   const b = e.target.closest('button[data-p]'); if (!b) return;
   state.preset = b.dataset.p; loadPreset();
-  $('presetbox').open = false;   // fold the list away once a clone is picked; the chosen name shows on its heading
+  setPresetOpen(false);   // fold the list away once a clone is picked; the chosen name shows on its heading
 });
 $('clear').addEventListener('click', () => { state.preset = ''; loadPreset(); });
 
