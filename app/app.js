@@ -165,7 +165,7 @@ function renderClone(c) {
   if (samples.length) {
     h += `<h3>${esc(t('h.samples'))}</h3>`;
     /* Copying run numbers for download tools is for researchers; farmers don't need it, so it stays folded. */
-    if (runs.length || exps.length) h += `<details class="res"><summary>${esc(t('d.forResearch'))}</summary>`;
+    if (runs.length || exps.length) h += `<details class="res"><summary>${esc(t('d.forResearch'))}</summary><p class="note small">${esc(t('d.resWhy'))}</p>`;
     if (runs.length) h += `<div class="copyrow"><button type="button" data-copy="runtext">${esc(t('d.copyRuns', {n: runs.length}))}</button><span class="sub">${th('d.copyRunsHint.h')}</span></div><textarea id="runtext" class="sr" readonly>${esc(runs.join('\n'))}</textarea>`;
     if (exps.length) h += `<div class="copyrow"><button type="button" data-copy="exptext">${esc(t('d.copyExps', {n: exps.length}))}</button><span class="sub">${esc(t('d.copyExpsHint'))}</span></div><textarea id="exptext" class="sr" readonly>${esc(exps.join('\n'))}</textarea>`;
     if (runs.length || exps.length) h += `</details>`;
