@@ -289,8 +289,9 @@ if os.path.exists(NGDC_PATH):
             "ftp": dl.group(1) if dl else "", "refseq": False, "src": "NGDC",
             "url": re.search(r"href='([^']+)'", a.get("accession", "")).group(1),
             "tech": re.sub(r"<br>", "; ", a.get("technology_and_coverage", "")), "annotated": a.get("has_annotation") == "Yes",
-            "viewer": (re.search(r"href='([^']+)'", a.get("view", "")) or [None, ""])[1]
-                      if a.get("jbrowse_data_available") == "true" else "",
+            # NGDC's search says JBrowse is available for these assemblies, but its JBrowse pages answer
+            # 404 Not Found (checked 2026-12-20), so no viewer link: the assembly page link is shown instead.
+            "viewer": "",
             "_clone_name": cname,
         })
     for acc, r in N["projects"].items():
