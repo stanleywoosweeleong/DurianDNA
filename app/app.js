@@ -69,7 +69,8 @@ function filtered() {
   const dn = c => c.dnum ? +c.dnum.slice(1) : 1e9;
   if (state.sort === 'name') out.sort((a, b) => a.name.localeCompare(b.name));
   if (state.sort === 'dnum') out.sort((a, b) => dn(a) - dn(b) || a.name.localeCompare(b.name));
-  return out;
+  /* Samples with no clone named are not a clone: always listed last. */
+  return [...out.filter(c => c.kind !== 'unspecified'), ...out.filter(c => c.kind === 'unspecified')];
 }
 function card(c) {
   const sub = [c.dnum && c.dnum !== c.name ? c.dnum : '', kindOne(c.kind), c.origin].filter(Boolean).join(' · ');

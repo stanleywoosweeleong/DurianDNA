@@ -28,10 +28,10 @@ const S = {
 
   /* header */
   /* .nw groups never split across lines, so a word such as 榴莲 is not broken in two */
-  'hero.h1.h': ['Every durian clone with public DNA, in one place', '<span class="nw">所有公开 DNA</span> <span class="nw">的榴莲品系，</span><span class="nw">汇集一处</span>', 'Setiap klon durian dengan DNA terbuka, di satu tempat'],
-  'hero.lede': ['Genome assemblies, sequencing runs and SSR fingerprints from NCBI, China\'s NGDC and published studies, grouped by clone: Musang King, Monthong, Black Thorn, D24 and more.',
-    '汇集 NCBI、中国 NGDC 和已发表研究中的基因组组装、测序数据与 SSR 指纹，按品系整理：猫山王、金枕头、黑刺、D24 苏丹王等。',
-    'Himpunan genom, larian penjujukan dan cap jari SSR daripada NCBI, NGDC China dan kajian terbitan, disusun mengikut klon: Musang King, Monthong, Black Thorn, D24 dan lain-lain.'],
+  'hero.h1.h': ['Every durian clone with public DNA', '<span class="nw">所有公开 DNA</span> <span class="nw">的榴莲品系</span>', 'Setiap klon durian dengan DNA terbuka'],
+  'hero.lede': ['Genomes, sequencing data and SSR fingerprints from NCBI, China\'s NGDC and published studies, grouped by clone.',
+    '来自 NCBI、中国 NGDC 和已发表研究的基因组、测序数据与 SSR 指纹，按品系整理。',
+    'Genom, data penjujukan dan cap jari SSR daripada NCBI, NGDC China dan kajian terbitan, mengikut klon.'],
   'hero.art': ['Drawing of an opened durian showing its yellow flesh', '剖开的榴莲插图，露出金黄果肉', 'Lukisan durian terbuka yang menunjukkan isinya yang kuning'],
   'fig.named': ['named clones and cultivars', '个品系和品种', 'klon dan kultivar bernama'],
   'fig.asm': ['genome assemblies', '个基因组组装', 'himpunan genom'],
@@ -59,8 +59,8 @@ const S = {
   'clones.search': ['Search clones', '搜索品系', 'Cari klon'],
   'clones.ph': ['Search name, D-number, alias, sample, run or NGDC accession', '搜索名称、D 编号、别名、样本、测序运行或 NGDC 登录号', 'Cari nama, nombor D, nama lain, sampel, larian atau nombor aksesi NGDC'],
   'clones.sort': ['Sort', '排序', 'Susun'],
-  'sort.data': ['Most data first', '数据最多优先', 'Data terbanyak dahulu'],
-  'sort.name': ['Name A–Z', '名称 A–Z', 'Nama A–Z'],
+  'sort.data': ['Most data', '数据最多', 'Data terbanyak'],
+  'sort.name': ['A–Z', 'A–Z', 'A–Z'],
   'sort.dnum': ['D-number', 'D 编号', 'Nombor D'],
   'filter.kind': ['Filter by kind', '按类别筛选', 'Tapis mengikut jenis'],
   'filter.avail': ['Filter by data available', '按现有数据筛选', 'Tapis mengikut data yang ada'],
@@ -344,9 +344,9 @@ const S = {
   's.gen': ['Database snapshot taken {d}. Re-run tools/fetch_ncbi.py, tools/fetch_ngdc.py, tools/fetch_chromosomes.py, tools/build_data.py, tools/make_ixx.py and tools/build_monthong.py to refresh.',
     '数据库快照日期：{d}。重新运行 tools/fetch_ncbi.py、tools/fetch_ngdc.py、tools/fetch_chromosomes.py、tools/build_data.py、tools/make_ixx.py 和 tools/build_monthong.py 即可更新。',
     'Petikan pangkalan data diambil pada {d}. Jalankan semula tools/fetch_ncbi.py, tools/fetch_ngdc.py, tools/fetch_chromosomes.py, tools/build_data.py, tools/make_ixx.py dan tools/build_monthong.py untuk mengemas kini.'],
-  'foot.h': ['Data: NCBI (public domain), NGDC/CNCB and Siew et al. 2018, PeerJ 6:e4266 (CC BY 4.0). Built from <code>tools/build_data.py</code>.',
-    '数据：NCBI（公有领域）、NGDC/CNCB 以及 Siew 等 2018，PeerJ 6:e4266（CC BY 4.0）。由 <code>tools/build_data.py</code> 生成。',
-    'Data: NCBI (domain awam), NGDC/CNCB dan Siew et al. 2018, PeerJ 6:e4266 (CC BY 4.0). Dibina daripada <code>tools/build_data.py</code>.']
+  'foot.h': ['Data: NCBI, China\'s NGDC and Siew et al. 2018 (CC BY 4.0). Details under <a href="#sources">Sources</a>.',
+    '数据：NCBI、中国 NGDC 及 Siew 等 2018（CC BY 4.0）。详见<a href="#sources">数据来源</a>。',
+    'Data: NCBI, NGDC China dan Siew et al. 2018 (CC BY 4.0). Butiran di <a href="#sources">Sumber</a>.']
 };
 
 const LANGS = {en: 'en', zh: 'zh-Hans', ms: 'ms'};
