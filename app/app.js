@@ -435,7 +435,12 @@ if ('serviceWorker' in navigator) {
     if (navigator.onLine === false) return;
     navigator.serviceWorker.ready.then(reg => reg.active?.postMessage('check')).catch(() => {});
   };
-  navigator.serviceWorker.addEventListener('message', e => { if (e.data === 'updated') $('toast').hidden = false; });
+  /* The worker says when it last saved a new version; this page is older than that only if it opened before it. */
+  const OPENED = Date.now();
+  navigator.serviceWorker.addEventListener('message', e => {
+    const d = e.data;
+    if (d === 'updated' || (d && d.type === 'updated' && d.at > OPENED)) $('toast').hidden = false;
+  });
   navigator.serviceWorker.register('sw.js').then(askForUpdate).catch(() => {});
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') askForUpdate(); });
 }
