@@ -320,6 +320,7 @@ $('fp').addEventListener('click', e => {
 $('preset').addEventListener('click', e => {
   const b = e.target.closest('button[data-p]'); if (!b) return;
   state.preset = b.dataset.p; loadPreset();
+  $('presetbox').open = false;   // fold the list away once a clone is picked; the chosen name shows on its heading
 });
 $('clear').addEventListener('click', () => { state.preset = ''; loadPreset(); });
 
