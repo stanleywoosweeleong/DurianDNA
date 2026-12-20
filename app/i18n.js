@@ -243,6 +243,7 @@ const S = {
   'f.at': ['{c}: {r}', '{c}：{r}', '{c}: {r}'],
   'f.plus': [' (forward strand)', '（正链）', ' (bebenang hadapan)'],
   'f.minus': [' (reverse strand)', '（反链）', ' (bebenang songsang)'],
+  'f.txCount': ['This gene has {n} transcripts (versions of its message):', '此基因有 {n} 个转录本（不同版本的转录信息）：', 'Gen ini ada {n} transkrip (versi mesejnya):'],
   'fd.name': ['Transcript ID', '转录本编号', 'ID transkrip'],
   'fd.name2': ['Gene', '基因', 'Gen'],
   'fd.cdsStart': ['Coding start', '编码区起点', 'Permulaan kod'],

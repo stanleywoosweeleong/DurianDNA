@@ -323,4 +323,5 @@ body.sheet-open .totop,body.float-off .totop{display:none}
 .feat-in .kv dd{overflow-wrap:anywhere}
 .feat-in hr{width:100%;border:0;border-top:1px solid var(--line);margin:8px 0}
 .feat-in p{margin:4px 0 0}
+.feat-in h3{margin:12px 0 0;font-size:1rem;padding-top:8px;border-top:1px dashed var(--line);overflow-wrap:anywhere}
 .foot{padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))}

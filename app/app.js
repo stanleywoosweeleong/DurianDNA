@@ -564,9 +564,10 @@ const FIELDS = {name: 'fd.name', name2: 'fd.name2', cdsstartstat: 'fd.cdsStart',
   type: 'f.type', genename: 'fd.geneId', genename2: 'f.tx', genetype: 'fd.txType', description: 'f.does', location: 'f.where',
   position: 'f.where', 'exon number': 'fd.exon', score: 'fd.score', strand: 'fd.strand', value: 'fd.value'};
 const STATS = {cmpl: 'fd.cmpl', incmpl: 'fd.incmpl', unk: 'fd.unk', none: 'fd.none'};
+const fkey = n => String(n).toLowerCase().replace(/^_+/, '').replace(/:$/, '').trim();
 const plain = h => { const d = document.createElement('div'); d.innerHTML = String(h ?? ''); return d.textContent.replace(/\u00a0/g, ' ').trim(); };
 function fieldRow(key, raw) {
-  const k = key.toLowerCase().replace(/:$/, '').trim();
+  const k = fkey(key);
   let v = plain(raw);
   if (!v) return '';
   if (k === 'location') {
@@ -575,11 +576,12 @@ function fieldRow(key, raw) {
   } else if (k === 'cdsstartstat' || k === 'cdsendstat') v = STATS[v] ? t(STATS[v]) : v;
   else if (k === 'type' && I18N.keys['gt.' + v]) v = t('gt.' + v);
   else if (k === 'exonframes') v = v.replace(/,$/, '').replace(/,/g, ', ');
-  const label = FIELDS[k] ? esc(t(FIELDS[k])) : esc(key.replace(/:$/, ''));
+  const label = FIELDS[k] ? esc(t(FIELDS[k])) : esc(key.replace(/^_+/, '').replace(/:$/, ''));
   const val = k === 'genename' && /^\d+$/.test(v) ? link(`${NCBI}/gene/${v}`, v) : esc(v);
   return `<dt>${label}</dt><dd>${val}</dd>`;
 }
-/* igv.js's list: {name, value} rows; '<hr/><hr/>' between features, a single '<hr/>' before the tapped exon's number. One block per feature, at most 4. */
+/* igv.js's list: {name, value} rows; '<hr/><hr/>' between features, a single '<hr/>' before the tapped exon's number.
+   Transcripts of one gene are shown under that gene: what they share once, then each transcript's own details. */
 function popupCard(track, data) {
   const groups = [[]];
   for (const d of data || []) {
@@ -588,11 +590,25 @@ function popupCard(track, data) {
   }
   const blocks = groups.filter(g => g.length);
   if (!blocks.length) return '';
-  const html = blocks.slice(0, 4).map(g => {
-    const top = g.find(d => /^name2:?$/i.test(d.name) && plain(d.value)) || g.find(d => /^name:?$/i.test(d.name) && plain(d.value));
-    return `<h2>${esc(top ? plain(top.value) : track.name)}</h2><dl class="kv">${g.filter(d => d !== top).map(d => fieldRow(d.name, d.value)).join('')}</dl>`;
-  }).join('<hr>');
-  return html + (blocks.length > 4 ? `<p class="note small">${esc(t('f.more', {n: blocks.length - 4}))}</p>` : '');
+  const val = (g, k) => plain(g.find(d => fkey(d.name) === k)?.value);
+  const byGene = new Map();
+  for (const g of blocks) {
+    const title = val(g, 'name2') || val(g, 'name') || track.name;
+    if (!byGene.has(title)) byGene.set(title, []);
+    byGene.get(title).push(g);
+  }
+  const SHARED = ['type', 'genename', 'description', 'score'];
+  const rows = (g, skip) => g.filter(d => !skip.includes(fkey(d.name))).map(d => fieldRow(d.name, d.value)).join('');
+  const genes = [...byGene];
+  return genes.slice(0, 4).map(([title, gs]) => {
+    const tKey = gs[0].some(d => fkey(d.name) === 'name2' && plain(d.value)) ? 'name2' : 'name';
+    if (gs.length === 1) return `<h2>${esc(title)}</h2><dl class="kv">${rows(gs[0], title === track.name ? [] : [tKey])}</dl>`;
+    const shared = SHARED.filter(k => gs.every(g => val(g, k) === val(gs[0], k)) && val(gs[0], k));
+    const head = gs[0].filter(d => shared.includes(fkey(d.name)));
+    return `<h2>${esc(title)}</h2><dl class="kv">${head.map(d => fieldRow(d.name, d.value)).join('')}</dl>` +
+      `<p class="note small">${esc(t('f.txCount', {n: gs.length}))}</p>` +
+      gs.map(g => `<h3>${esc(val(g, 'name') || title)}</h3><dl class="kv">${rows(g, ['name', 'name2', ...shared])}</dl>`).join('');
+  }).join('<hr>') + (genes.length > 4 ? `<p class="note small">${esc(t('f.more', {n: genes.length - 4}))}</p>` : '');
 }
 function onTrackClick(track, data, loc, features) {
   let h = '';
